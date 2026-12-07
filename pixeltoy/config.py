@@ -3,6 +3,7 @@ import os
 import sys
 
 APP_NAME = "PixelToy"
+PET_NAME = "Soso"
 VERSION = "2.0.0"
 
 

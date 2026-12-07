@@ -12,7 +12,7 @@ class StatusWindow:
         self.pet = pet
         self.on_close = on_close
         win = self.win = tk.Toplevel(root)
-        win.title("Sprout's status")
+        win.title(f"{config.PET_NAME}'s status")
         win.configure(bg=theme.PAPER)
         win.resizable(False, False)
         win.attributes("-topmost", True)
@@ -55,7 +55,7 @@ class StatusWindow:
             return
         pet = self.pet
         p = pet.pers.p
-        self.mood.config(text=f"Sprout is {pet.pers.mood()}")
+        self.mood.config(text=f"{config.PET_NAME} is {pet.pers.mood()}")
         st = pet.machine.state.replace("_", " ")
         why = pet.machine.reason
         self.doing.config(text=f"Now: {st} ({why})")

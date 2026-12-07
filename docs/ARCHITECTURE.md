@@ -1,6 +1,6 @@
 # PixelToy architecture
 
-This is for anyone changing the code: how one frame flows through the program, the rules that decide what Sprout does, and how to add an animation or a state.
+This is for anyone changing the code: how one frame flows through the program, the rules that decide what Soso does, and how to add an animation or a state.
 
 ## Stack
 
@@ -79,7 +79,7 @@ Lower numbers win. A state remembers the layer it was entered at.
 - the request is a **transient** state (blink, turn) and the current state is interruptible. The current state is paused and **resumes** afterwards with its data intact;
 - the current state is **not interruptible**: only layers 1–2 get through.
 
-Requests at layer 3 or above also respect the target state's **cooldown**. A refused request at layer 4 or below can be **queued** (`queue=True`) and is retried every frame for a few seconds. Every state has a **watchdog** (`max_time`). If a state overstays, the watchdog forces it to finish, so Sprout can never get stuck.
+Requests at layer 3 or above also respect the target state's **cooldown**. A refused request at layer 4 or below can be **queued** (`queue=True`) and is retried every frame for a few seconds. Every state has a **watchdog** (`max_time`). If a state overstays, the watchdog forces it to finish, so Soso can never get stuck.
 
 ## States
 
@@ -136,7 +136,7 @@ Otherwise, when a state finishes, `choose()` scores every option from `options()
 - jitter of ±0.04 breaks near-ties;
 - the best option wins.
 
-The explanation and the top three scores are kept in `last_scores` and `reason_detail`, which the debug overlay and the log show. Turning off *Autonomous behavior* makes `decide()` return idle, so Sprout only reacts to you.
+The explanation and the top three scores are kept in `last_scores` and `reason_detail`, which the debug overlay and the log show. Turning off *Autonomous behavior* makes `decide()` return idle, so Soso only reacts to you.
 
 ## Animation
 
@@ -176,7 +176,7 @@ They only move existing pixels and only use colours already in the frame. They n
 
 Positions are in physical screen pixels. Speeds and gravity are given in art pixels and multiplied by the current scale, so the toy feels the same at every size.
 
-- **Integration.** Semi-implicit Euler with 1/240 s substeps. The frame `dt` is capped at 0.1 s, so a stall (a dragged window, sleep/resume) can't make Sprout tunnel through the floor.
+- **Integration.** Semi-implicit Euler with 1/240 s substeps. The frame `dt` is capped at 0.1 s, so a stall (a dragged window, sleep/resume) can't make Soso tunnel through the floor.
 - **Ground.** The bottom of each monitor's work area, so it sits above the taskbar and doesn't slide under an auto-hidden one. With *Walk on window tops* on, the visible tops of windows are surfaces too.
 - **Air.** Drag, a terminal fall speed, and bounces off the walls and ceiling. The impact speed and fall height decide between a normal landing, a wobbly recovery and a dizzy one.
 - **Ground motion.** Acceleration and deceleration, so walking starts and stops smoothly and follow mode never overshoots.

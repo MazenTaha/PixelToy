@@ -1,4 +1,4 @@
-"""PixelToy: a little sprout toy that lives on your desktop.
+"""PixelToy: a little plant-pot toy that lives on your desktop.
 
 Composition root: builds the parts, runs the adaptive-rate main loop, and
 connects settings, menu, tray and windows to the behavior engine.
@@ -150,7 +150,7 @@ class App:
             MenuItem("Exit", self.quit, None),
         ]
         mon = self.pet.monitor_at(x, y)
-        self.menu.open(x, y, items, "Sprout", f"feeling {self.pet.pers.mood()}", mon.work, mon.dpi,
+        self.menu.open(x, y, items, config.PET_NAME, f"feeling {self.pet.pers.mood()}", mon.work, mon.dpi,
                        time.perf_counter())
 
     def command(self, name):
@@ -334,7 +334,7 @@ class App:
             if self.debug is not None:
                 self.debug.update(pet, self.fps, self.tick_ms)
             if self.tray is not None and int(now) % 5 == 0:
-                self.tray.set_tooltip(f"Sprout is {pet.pers.mood()}")
+                self.tray.set_tooltip(f"{config.PET_NAME} is {pet.pers.mood()}")
         if now - self.t_save > 60:
             self.t_save = now
             self.save_state()

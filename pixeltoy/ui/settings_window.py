@@ -28,7 +28,7 @@ class SettingsWindow:
         self.monitors = monitors
         body = tk.Frame(win, bg=theme.PAPER, padx=14, pady=10)
         body.pack(fill="both")
-        tk.Label(body, text="Sprout's settings", font=(theme.FONT, 14, "bold"), fg=theme.LEAF,
+        tk.Label(body, text=f"{config.PET_NAME}'s settings", font=(theme.FONT, 14, "bold"), fg=theme.LEAF,
                  bg=theme.PAPER).grid(row=0, column=0, columnspan=2, sticky="w", pady=(0, 6))
         left = tk.Frame(body, bg=theme.PAPER)
         right = tk.Frame(body, bg=theme.PAPER)

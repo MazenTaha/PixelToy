@@ -1,6 +1,6 @@
 # PixelToy
 
-Sprout, a little pixel-art plant-pot toy that lives on your Windows desktop. It walks along the bottom of the screen, notices what you do, reacts to the mouse, follows you on request, and naps when you step away.
+Soso, a little pixel-art plant-pot toy that lives on your Windows desktop. It walks along the bottom of the screen, notices what you do, reacts to the mouse, follows you on request, and naps when you step away.
 
 Everything runs locally. There are no network calls, no accounts and no cloud services.
 
@@ -58,7 +58,7 @@ The tests run headless against a simulated desktop and clock, so they don't open
 
 ## Mouse
 
-| You do | Sprout does |
+| You do | Soso does |
 |---|---|
 | Move the cursor nearby | Looks at it and turns to face it |
 | Hover over it | Gets curious, tilts and wiggles its leaves |
@@ -81,7 +81,7 @@ Turn on with **Follow me** in the menu. It walks toward the cursor, runs when th
 
 ## Menu
 
-Right-click Sprout, or click the tray icon (double-click the tray icon for Pet status):
+Right-click Soso, or click the tray icon (double-click the tray icon for Pet status):
 
 - Follow me / Stop following
 - Let's play
@@ -125,13 +125,13 @@ Two buttons reset its personality or all settings, each with a confirmation.
 
 ## Personality
 
-Sprout has four values from 0 to 100: **happiness**, **energy**, **affection** and **curiosity**. They are saved between runs.
+Soso has four values from 0 to 100: **happiness**, **energy**, **affection** and **curiosity**. They are saved between runs.
 
 - Energy goes down with activity and comes back with rest and sleep.
 - Happiness and curiosity drift back toward a friendly baseline.
 - Affection grows when you pet and play with it, and never decays.
 - Being away is never punished: it is rested and happy to see you when you return.
-- They change behaviour: a tired Sprout walks slower, naps more and sits instead of chasing; a curious one investigates more; a happy one jumps higher.
+- They change behaviour: a tired Soso walks slower, naps more and sits instead of chasing; a curious one investigates more; a happy one jumps higher.
 
 ## Privacy
 
@@ -142,7 +142,7 @@ Sprout has four values from 0 to 100: **happiness**, **energy**, **affection** a
 
 ## Debug mode
 
-Turn on *Developer debug overlay* in Settings, or start with `--debug`. A small click-through panel next to Sprout shows:
+Turn on *Developer debug overlay* in Settings, or start with `--debug`. A small click-through panel next to Soso shows:
 
 - its state, priority layer and the reason for the last transition;
 - animation and frame;
