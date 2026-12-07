@@ -263,3 +263,74 @@ def foreground_is_fullscreen(mon_rect):
     user32.GetWindowRect(hwnd, ctypes.byref(r))
     return (r.left <= mon_rect[0] and r.top <= mon_rect[1]
             and r.right >= mon_rect[2] and r.bottom >= mon_rect[3])
+
+
+# ------------------------------------------------------------------ extras
+HWND_NOTOPMOST = wintypes.HWND(-2)
+WS_EX_LAYERED = 0x00080000
+WS_EX_TRANSPARENT = 0x00000020
+
+MonitorEnumProc = ctypes.WINFUNCTYPE(wintypes.BOOL, wintypes.HMONITOR, wintypes.HDC,
+                                     ctypes.POINTER(RECT), wintypes.LPARAM)
+user32.EnumDisplayMonitors.argtypes = [wintypes.HDC, ctypes.POINTER(RECT), MonitorEnumProc,
+                                       wintypes.LPARAM]
+user32.GetAsyncKeyState.argtypes = [ctypes.c_int]
+user32.GetAsyncKeyState.restype = ctypes.c_short
+user32.GetDoubleClickTime.restype = wintypes.UINT
+user32.SetForegroundWindow.argtypes = [wintypes.HWND]
+MONITORINFOF_PRIMARY = 1
+
+
+def _dpi_of(hmon):
+    if shcore is not None:
+        dx, dy = wintypes.UINT(), wintypes.UINT()
+        try:
+            if shcore.GetDpiForMonitor(hmon, 0, ctypes.byref(dx), ctypes.byref(dy)) == 0:
+                return dx.value
+        except Exception:
+            pass
+    return 96
+
+
+def monitors():
+    """All monitors as dicts: rect, work, dpi, primary (in EnumDisplayMonitors order)."""
+    out = []
+
+    def cb(hmon, hdc, lprc, data):
+        mi = MONITORINFO()
+        mi.cbSize = ctypes.sizeof(MONITORINFO)
+        if user32.GetMonitorInfoW(hmon, ctypes.byref(mi)):
+            out.append({"rect": mi.rcMonitor.tuple(), "work": mi.rcWork.tuple(),
+                        "dpi": _dpi_of(hmon), "primary": bool(mi.dwFlags & MONITORINFOF_PRIMARY)})
+        return True
+
+    user32.EnumDisplayMonitors(None, None, MonitorEnumProc(cb), 0)
+    return out
+
+
+def set_topmost(hwnd, on):
+    user32.SetWindowPos(hwnd, HWND_TOPMOST if on else HWND_NOTOPMOST, 0, 0, 0, 0,
+                        SWP_NOMOVE | SWP_NOSIZE | SWP_NOACTIVATE)
+
+
+def make_click_through(hwnd):
+    """For overlays that must never catch the mouse (debug panel)."""
+    ex = _GetWindowLong(hwnd, GWL_EXSTYLE)
+    ex |= WS_EX_TOOLWINDOW | WS_EX_NOACTIVATE | WS_EX_TOPMOST | WS_EX_LAYERED | WS_EX_TRANSPARENT
+    _SetWindowLong(hwnd, GWL_EXSTYLE, ex & ~WS_EX_APPWINDOW)
+    keep_on_top(hwnd)
+
+
+def button_down(vk=0x01):
+    return bool(user32.GetAsyncKeyState(vk) & 0x8000)
+
+
+def double_click_time():
+    try:
+        return user32.GetDoubleClickTime() / 1000.0
+    except Exception:
+        return 0.5
+
+
+def foreground_window():
+    return user32.GetForegroundWindow()
