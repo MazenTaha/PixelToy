@@ -1,0 +1,83 @@
+{
+  "scale_note": "frames are on a common canvas, feet on the bottom edge",
+  "anims": {
+    "idle": [
+      "idle_0.png",
+      "idle_1.png",
+      "idle_2.png",
+      "idle_3.png",
+      "idle_4.png",
+      "idle_5.png",
+      "idle_6.png",
+      "idle_7.png"
+    ],
+    "blink": [
+      "blink_0.png",
+      "blink_1.png",
+      "blink_2.png",
+      "blink_3.png"
+    ],
+    "walk": [
+      "walk_0.png",
+      "walk_1.png",
+      "walk_2.png",
+      "walk_3.png",
+      "walk_4.png",
+      "walk_5.png"
+    ],
+    "run": [
+      "run_0.png",
+      "run_1.png",
+      "run_2.png",
+      "run_3.png",
+      "run_4.png",
+      "run_5.png",
+      "run_6.png",
+      "run_7.png"
+    ],
+    "sit": [
+      "sit_0.png",
+      "sit_1.png",
+      "sit_2.png",
+      "sit_3.png"
+    ],
+    "sleep": [
+      "sleep_0.png",
+      "sleep_1.png",
+      "sleep_2.png",
+      "sleep_3.png",
+      "sleep_4.png",
+      "sleep_5.png"
+    ],
+    "jump": [
+      "jump_0.png",
+      "jump_1.png",
+      "jump_2.png",
+      "jump_3.png",
+      "jump_4.png",
+      "jump_5.png"
+    ],
+    "play": [
+      "play_0.png",
+      "play_1.png",
+      "play_2.png",
+      "play_3.png",
+      "play_4.png",
+      "play_5.png",
+      "play_6.png",
+      "play_7.png"
+    ],
+    "stretch": [
+      "stretch_0.png",
+      "stretch_1.png",
+      "stretch_2.png",
+      "stretch_3.png",
+      "stretch_4.png",
+      "stretch_5.png"
+    ]
+  },
+  "frame_size": [
+    44,
+    38
+  ]
+}
