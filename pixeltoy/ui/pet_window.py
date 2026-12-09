@@ -142,7 +142,7 @@ class PetWindow:
             self.canvas.delete(self.part_items.pop(pid)[0])
         # speech
         sp = pet.speech
-        cue = (f"{pet.games.score}/3   {pet.games.cue}" if pet.games.cue else "")
+        cue = (f"{pet.games.cue}   {pet.games.score}/3" if pet.games.cue else "")   # score last: it reads right to left
         content = cue or sp.text
         # Keep a bubble inside this monitor even when the pet is against an edge.
         signature = (sp.serial,cue,px,py) if content else (sp.serial,"")

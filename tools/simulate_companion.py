@@ -496,6 +496,7 @@ def report(seeds):
 
 
 if __name__ == "__main__":
+    sys.stdout.reconfigure(encoding="utf-8")      # the lines are Arabic
     seeds = [1] if "--quick" in sys.argv else [1, 2, 3]
     t0 = time.time()
     text, _ = report(seeds)

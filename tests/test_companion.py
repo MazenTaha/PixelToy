@@ -86,7 +86,7 @@ def test_game_can_be_won_and_cancelled(key):
             b=h.pet.body
             h.move_cursor(b.x+(0 if g.armed else 300),b.y-h.pet.body_h/2)
         hit = (key=="tag" or key=="hide" and g.phase=="hidden" or
-               key in ("reaction","jump") and h.t>g.go+.05 or key=="rhythm" and g.cue=="TAP!" or
+               key in ("reaction","jump") and h.t>g.go+.05 or key=="rhythm" and g.cue=="اخبط!" or
                key=="hurdle" and g.phase!="air" or key=="memory" and g.phase=="recall")
         if hit and h.state=="activity":
             name="double_click" if key=="memory" and g.pattern[g.score]=="double" else "click"

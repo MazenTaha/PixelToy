@@ -3,7 +3,37 @@
 Hard-edged rectangles only: anti-aliased edges against the colour key would
 leave pink fringes.
 """
+import re
+import tkinter.font as tkfont
+
 from . import theme
+
+ARABIC = re.compile("[\u0600-\u06ff]")
+TRAILING = re.compile("^(.*?)([.!?\u061f\u060c,:\u2026]+)$")   # also ؟ ، and …
+
+
+def right_to_left(text, font, width):
+    """Lay Arabic out for Tk on Windows.
+
+    Each line is drawn as a left-to-right paragraph: Arabic words come out in the
+    right order, but punctuation at the end of a line lands on its right, where
+    the sentence starts. So wrap the text here, then move each line's closing
+    punctuation to the front, which puts it on the left. Bidi control marks
+    would be simpler, but Tk draws them as boxes.
+    """
+    lines, line = [], ""
+    for word in text.split():
+        trial = f"{line} {word}" if line else word
+        if line and font.measure(trial) > width:
+            lines.append(line)
+            trial = word
+        line = trial
+    lines.append(line)
+    out = []
+    for line in lines:
+        m = TRAILING.match(line)
+        out.append(m.group(2) + m.group(1) if m and ARABIC.search(line) else line)
+    return "\n".join(out)
 
 
 class Bubble:
@@ -28,11 +58,14 @@ class Bubble:
         size = max(11, int(round(4.2 * S)))
         cx = self.win_w // 2
         paper = {"thought":theme.CREAM,"status":theme.LEAF_LIGHT,"emotion":theme.LAVENDER}.get(kind,theme.PAPER)
+        font=(theme.FONT, -size, "bold")
+        if ARABIC.search(text):
+            text=right_to_left(text, tkfont.Font(root=c, font=font), self.win_w-10*S)
         self.text=text
         self.offset=0
         self.shown=len(text)
         txt = c.create_text(cx, 2 * S, text=text, anchor="n",
-                            font=(theme.FONT, -size, "bold"), fill=theme.INK, width=self.win_w-10*S,justify="center")
+                            font=font, fill=theme.INK, width=self.win_w-10*S,justify="center")
         x0, y0, x1, y1 = c.bbox(txt)
         x0, x1 = x0 - 2 * S, x1 + 2 * S
         y0, y1 = y0 - S, y1 + S

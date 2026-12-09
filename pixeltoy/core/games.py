@@ -5,6 +5,7 @@ from .states import AIRBORNE, HELD
 GAMES = {"chase":"Cursor chase", "tag":"Tag", "trail":"Follow the cursor",
          "hide":"Hide and seek", "reaction":"Reaction time", "jump":"Jump challenge",
          "rhythm":"Foot tapping", "hurdle":"Obstacle jump", "memory":"Leaf memory"}
+TAPS = {"single": "دوسة", "double": "دوستين"}   # how the memory game names each tap
 
 
 class Games:
@@ -56,12 +57,12 @@ class Games:
         if k=="hurdle":
             self.dir = 1 if self.target>p.body.x else -1
             self.marker = p.body.x+self.dir*18*p.scale
-        self.cue = {"chase":"Lead me away, then let me catch you.",
-                    "tag":"Catch me with a click!", "trail":"Lead me to the "+("right" if self.target>p.body.x else "left")+" edge.",
-                    "hide":"Look away while I find a corner.", "reaction":"Wait for NOW, then click.",
-                    "jump":"Click when my leaves perk up.", "rhythm":"Tap on the third beat.",
-                    "hurdle":"Click to clear the little hurdle.",
-                    "memory":"Remember: "+" / ".join(self.pattern)}[k]
+        self.cue = {"chase":"خدني بعيد وبعدين سيبني أمسكك!",
+                    "tag":"امسكني بكليك لو تقدر!", "trail":"ودّيني لحد الحافة "+("اليمين" if self.target>p.body.x else "الشمال")+".",
+                    "hide":"بص الناحية التانية لحد ما أستخبى.", "reaction":"استنى لما أقول دلوقتي، وبعدين اضغط.",
+                    "jump":"اضغط لما ورقي يقف.", "rhythm":"اخبط على التالتة.",
+                    "hurdle":"اضغط عشان أنط فوق الحاجز.",
+                    "memory":"احفظ: "+" / ".join(TAPS[t] for t in self.pattern)}[k]
 
     def finish(self, result):
         if not self.key:
@@ -139,17 +140,17 @@ class Games:
             if k=="trail" and abs(self.target-p.body.x)<25*p.scale:
                 self.point()
         elif k in ("jump","reaction") and p.now>=self.go:
-            self.cue="NOW! Click."
+            self.cue="دلوقتي! اضغط!"
             p.behaviors.play("excited",restart=False)
             if p.now>self.go+2:
                 self.next_round()
         elif k=="rhythm":
             beat=int((p.now-self.round_at)/.75)%3
-            self.cue=("One","Two","TAP!")[beat]
+            self.cue=("واحد","اتنين","اخبط!")[beat]
             p.behaviors.play(("play","giggle","excited")[beat],restart=False)
         elif k=="memory" and p.now-self.round_at>3:
             self.phase="recall"
-            self.cue=f"Repeat the taps ({self.score+1}/3)."
+            self.cue=f"عيد الدوسات ({self.score+1}/3)."
 
     def gesture(self,name, data=None):
         if not self.key:
