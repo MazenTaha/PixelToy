@@ -1,0 +1,18 @@
+{
+ "_about": "Dates (MM-DD) the toy notices once a day, the dialogue category it speaks, and the days-together counts it celebrates. Edit freely.",
+ "dates": {
+  "01-01": "season",
+  "02-14": "valentine",
+  "10-31": "halloween",
+  "12-24": "winter",
+  "12-25": "winter",
+  "12-31": "year_end"
+ },
+ "days_together": [
+  7,
+  30,
+  100,
+  365,
+  730
+ ]
+}

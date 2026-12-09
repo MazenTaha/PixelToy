@@ -95,6 +95,34 @@ if dwmapi is not None:
                                              ctypes.c_void_p, wintypes.DWORD]
 
 
+class TimerResolution:
+    """Asks Windows for 1 ms timer wake-ups while the toy needs smooth frames.
+
+    The default timer ticks every 15.6 ms, so tkinter's `after(16)` really
+    waits ~31 ms and "60 fps" becomes 30. Since Windows 10 2004 the request
+    only affects this process, and it is released whenever the toy is calm.
+    """
+
+    def __init__(self):
+        self.on = False
+        try:
+            self._winmm = ctypes.WinDLL("winmm")
+        except OSError:
+            self._winmm = None
+
+    def set(self, on):
+        if on == self.on or self._winmm is None:
+            return
+        try:
+            if on:
+                self.on = self._winmm.timeBeginPeriod(1) == 0
+            else:
+                self._winmm.timeEndPeriod(1)
+                self.on = False
+        except Exception:
+            self.on = False
+
+
 def set_dpi_aware():
     """Work in real screen pixels so the pixel art stays crisp."""
     try:

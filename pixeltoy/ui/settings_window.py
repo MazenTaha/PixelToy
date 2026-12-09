@@ -3,12 +3,13 @@ import tkinter as tk
 from tkinter import messagebox, ttk
 
 from .. import config
+from ..core.companion import KNOBS, PRESETS
 from ..persistence.settings import SCHEMA
 from . import theme
 
 
 class SettingsWindow:
-    def __init__(self, root, settings, monitors, on_reset_personality, on_close=None):
+    def __init__(self, root, settings, monitors, on_reset_personality, on_close=None, on_clear=None):
         self.root = root
         self.settings = settings
         self.on_reset_personality = on_reset_personality
@@ -26,8 +27,12 @@ class SettingsWindow:
         win.protocol("WM_DELETE_WINDOW", self.close)
         self._style()
         self.monitors = monitors
-        body = tk.Frame(win, bg=theme.PAPER, padx=14, pady=10)
-        body.pack(fill="both")
+        tabs = ttk.Notebook(win)
+        tabs.pack(fill="both",expand=True)
+        body = tk.Frame(tabs, bg=theme.PAPER, padx=14, pady=10)
+        tabs.add(body,text="Desktop")
+        companion=tk.Frame(tabs,bg=theme.PAPER,padx=14,pady=10)
+        tabs.add(companion,text="Companion")
         tk.Label(body, text=f"{config.PET_NAME}'s settings", font=(theme.FONT, 14, "bold"), fg=theme.LEAF,
                  bg=theme.PAPER).grid(row=0, column=0, columnspan=2, sticky="w", pady=(0, 6))
         left = tk.Frame(body, bg=theme.PAPER)
@@ -75,6 +80,38 @@ class SettingsWindow:
         g = self._group(right, "Developer")
         self._check(g, "debug", "Show debug overlay")
 
+        g=self._group(companion,"Interaction style")
+        self._choice(g,"companion_preset","Preset",[(x.title(),x) for x in ("quiet","balanced","playful","custom")])
+        cols=[tk.Frame(g,bg=theme.PAPER) for _ in range(2)]
+        for col in cols:
+            col.pack(side="left",anchor="n",padx=3)
+        for i,(key,label) in enumerate((("dialogue_frequency","Dialogue"),("roaming","Exploration"),
+                ("playfulness","Playfulness"),("interest","Curiosity"),("expression","Expression"),("rarity","Rare reactions"))):
+            self._slider(cols[i%2],key,label)
+        g=self._group(companion,"Bubbles and memory")
+        self._slider(g,"bubble_duration","Reading time")
+        self._check(g,"typewriter","Reveal text gradually")
+        self._check(g,"time_behaviors","Use local time and calendar")
+        self._check(g,"adaptation","Learn interaction preferences")
+        self._label(g,"Birthday (MM-DD, optional)")
+        birth=tk.StringVar(value=settings.birthday)
+        entry=tk.Entry(g,textvariable=birth,width=10)
+        entry.pack(anchor="w")
+        feedback=tk.Label(g,text="",bg=theme.PAPER,fg=theme.INK)
+        feedback.pack(anchor="w")
+        def save_birthday(*_):
+            try:
+                settings.set("birthday",birth.get().strip())
+                feedback.configure(text="")
+            except ValueError:
+                feedback.configure(text="Enter a valid month and day, such as 02-14.")
+        entry.bind("<Return>",save_birthday)
+        entry.bind("<FocusOut>",save_birthday)
+        self.vars["birthday"]=birth
+        if on_clear:
+            tk.Button(g,text="Clear learned preferences",command=lambda: on_clear()
+                      if messagebox.askyesno("Clear memory","Clear learned preferences and recent dialogue?",parent=win) else None,
+                      **self._button()).pack(anchor="w")
         bar = tk.Frame(body, bg=theme.PAPER)
         bar.grid(row=2, column=0, columnspan=2, sticky="ew", pady=(10, 0))
         tk.Button(bar, text="Reset all settings", command=self._reset_settings,
@@ -170,9 +207,17 @@ class SettingsWindow:
 
     # --------------------------------------------------------------- logic
     def _apply(self, key, value):
-        if self.updating:
+        if self.updating or value == self.settings.get(key):
             return
         try:
+            if key in KNOBS and self.settings.companion_preset != "custom":
+                # start Custom from the preset in use, not from the defaults
+                for k, v in zip(KNOBS, PRESETS[self.settings.companion_preset]):
+                    if k != key:
+                        self.settings.set(k, float(v))
+                        self.refresh(k, float(v))
+                self.settings.set("companion_preset", "custom")
+                self.refresh("companion_preset", "custom")
             self.settings.set(key, value)
         except (ValueError, KeyError):
             self.refresh(key, self.settings.get(key))
@@ -189,7 +234,7 @@ class SettingsWindow:
                 if value in values:
                     var.set(labels[values.index(value)])
             elif isinstance(v, tk.StringVar):
-                v.set(f"{value:g}")
+                v.set(value if isinstance(value,str) else f"{value:g}")
             else:
                 v.set(value)
         finally:

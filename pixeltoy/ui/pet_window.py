@@ -12,7 +12,7 @@ from ..platform import win32 as w
 from . import theme
 from .bubble import Bubble
 
-WIN_ART_W, WIN_ART_H = 96, 64          # window size in art pixels (room for effects + bubble)
+WIN_ART_W, WIN_ART_H = 110, 80          # window size in art pixels (room for effects + bubble)
 
 
 class PetWindow:
@@ -58,7 +58,10 @@ class PetWindow:
         self.canvas.config(width=self.win_w, height=self.win_h)
         self.canvas.delete("all")
         self.part_items = {}
+        self.obstacle = self.canvas.create_rectangle(0,0,0,0,fill=theme.CREAM_DARK,outline=theme.INK,state="hidden")
         self.sprite = self.canvas.create_image(self.win_w // 2, self.win_h, anchor="s")
+        self.veil=self.canvas.create_rectangle(0,0,0,0,fill=theme.KEY,outline="",state="hidden")
+        self.concealed=False
         self.bubble = Bubble(self.canvas, scale, self.win_w)
         self.bubble_serial = -1
         self.shown = None
@@ -93,6 +96,21 @@ class PetWindow:
         b = pet.body
         ox = round(b.x - self.win_w / 2)
         oy = round(b.y - self.win_h)
+        l,t,r,bot=pet.bounds
+        ox=min(max(l,ox),max(l,r-self.win_w))
+        oy=min(max(t,oy),max(t,bot-self.win_h))
+        px,py=round(b.x-ox),round(b.y-oy)
+        anchor=(px,py)
+        if getattr(self,"anchor",None)!=anchor or self.origin is None:
+            self.canvas.coords(self.sprite,px,py)
+            self.anchor=anchor
+        marker=pet.games.marker
+        if marker is not None:
+            mx=marker-ox
+            self.canvas.coords(self.obstacle,mx-2*self.scale,bot-oy-4*self.scale,mx+2*self.scale,bot-oy)
+        if getattr(self,"marker_visible",None)!=(marker is not None) or self.origin is None:
+            self.canvas.itemconfigure(self.obstacle,state="normal" if marker is not None else "hidden")
+            self.marker_visible=marker is not None
         if (ox, oy) != self.origin:
             self.origin = (ox, oy)
             w.move_window(self.hwnd, ox, oy)
@@ -100,6 +118,12 @@ class PetWindow:
         if key != self.shown:
             self.shown = key
             self.canvas.itemconfig(self.sprite, image=self.photo(*key))
+        hiding=pet.games.key=="hide" and pet.games.phase=="hidden"
+        if hiding:
+            self.canvas.coords(self.veil,px-22*self.scale,py-19*self.scale,px+22*self.scale,py)
+        if hiding!=self.concealed:
+            self.canvas.itemconfigure(self.veil,state="normal" if hiding else "hidden")
+            self.concealed=hiding
         # particles
         alive = set()
         for p in pet.particles.items:
@@ -118,12 +142,19 @@ class PetWindow:
             self.canvas.delete(self.part_items.pop(pid)[0])
         # speech
         sp = pet.speech
-        if sp.serial != self.bubble_serial:
-            self.bubble_serial = sp.serial
-            if sp.text:
-                self.bubble.show(sp.text, self.win_h - pet.body_h, pet.facing)
+        cue = (f"{pet.games.score}/3   {pet.games.cue}" if pet.games.cue else "")
+        content = cue or sp.text
+        # Keep a bubble inside this monitor even when the pet is against an edge.
+        signature = (sp.serial,cue,px,py) if content else (sp.serial,"")
+        if signature != self.bubble_serial:
+            self.bubble_serial = signature
+            if content:
+                self.bubble.show(content, py-pet.body_h, pet.facing,px,py,
+                                 "status" if cue else sp.kind)
             else:
                 self.bubble.clear()
+        if content:
+            self.bubble.animate(pet.now, sp.last, sp.until, pet.settings.typewriter and not cue, bool(cue))
 
     def destroy(self):
         self.photos.clear()

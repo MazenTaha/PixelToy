@@ -37,6 +37,9 @@ class Field:
                 v = min(self.kind(self.hi), v)
             return v
         v = str(value)
+        if self.label=="Birthday" and v:
+            from datetime import datetime
+            return datetime.strptime("2000-"+v,"%Y-%m-%d").strftime("%m-%d")
         if self.choices and v not in self.choices:
             raise ValueError(f"{v!r} is not one of {self.choices}")
         return v
@@ -69,6 +72,14 @@ SCHEMA = {
     "walk_on_windows": Field(bool, False, label="Walk on window tops"),
     "monitor": Field(int, -1, -1, 15, label="Preferred monitor (-1 = automatic)"),
     "start_with_windows": Field(bool, False, label="Start with Windows"),
+    "companion_preset": Field(str, "balanced", choices=("quiet","balanced","playful","custom")),
+    **{key: Field(float, 1., 0., 2.) for key in ("dialogue_frequency","roaming","playfulness",
+                                                  "interest","expression","rarity")},
+    "adaptation": Field(bool, True),
+    "time_behaviors": Field(bool, True),
+    "typewriter": Field(bool, False),
+    "bubble_duration": Field(float, 1., .5, 2.),
+    "birthday": Field(str, "",label="Birthday"),
     # developer
     "debug": Field(bool, False, label="Developer debug overlay"),
 }

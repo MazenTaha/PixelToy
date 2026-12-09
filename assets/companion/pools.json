@@ -1,0 +1,152 @@
+{
+ "_about": "Which routine groups a situation may draw from, with relative weights. The toy favours the least recently used routine and only picks routines that match its posture (seated or standing).",
+ "idle": {
+  "idle": 1,
+  "look": 0.6,
+  "watch": 0.3,
+  "settle": 0.3,
+  "seated": 0.8
+ },
+ "look": {
+  "look": 1,
+  "watch": 0.6,
+  "curious": 0.3,
+  "seated": 0.6
+ },
+ "relax": {
+  "relax": 1,
+  "settle": 0.6,
+  "sleepy": 0.25,
+  "long_pet": 0.15,
+  "seated": 1.2
+ },
+ "settle": {
+  "settle": 1,
+  "relax": 0.5,
+  "seated": 0.6
+ },
+ "sleepy": {
+  "sleepy": 1,
+  "relax": 0.4,
+  "settle": 0.2,
+  "seated": 0.6
+ },
+ "bored": {
+  "bored": 1,
+  "idle": 0.5,
+  "look": 0.4,
+  "edge": 0.2,
+  "seated": 0.7
+ },
+ "edge": {
+  "edge": 1,
+  "look": 0.4,
+  "curious": 0.2,
+  "seated": 0.5
+ },
+ "happy": {
+  "happy": 1,
+  "excited": 0.4,
+  "proud": 0.2,
+  "pet": 0.2,
+  "seated": 0.3
+ },
+ "excited": {
+  "excited": 1,
+  "happy": 0.5,
+  "play": 0.3
+ },
+ "proud": {
+  "proud": 1,
+  "happy": 0.5,
+  "excited": 0.2
+ },
+ "play": {
+  "play": 1,
+  "excited": 0.4,
+  "happy": 0.2
+ },
+ "click": {
+  "click": 1,
+  "happy": 0.4,
+  "curious": 0.3,
+  "seated": 0.4
+ },
+ "repeat": {
+  "repeat": 1,
+  "excited": 0.4,
+  "confused": 0.2,
+  "seated": 0.3
+ },
+ "confused": {
+  "confused": 1,
+  "repeat": 0.4,
+  "curious": 0.3,
+  "seated": 0.4
+ },
+ "curious": {
+  "curious": 1,
+  "watch": 0.5,
+  "look": 0.4,
+  "seated": 0.5
+ },
+ "watch": {
+  "watch": 1,
+  "curious": 0.5,
+  "look": 0.3,
+  "seated": 0.6
+ },
+ "hover": {
+  "hover": 1,
+  "curious": 0.5,
+  "shy": 0.2,
+  "seated": 0.5
+ },
+ "approach": {
+  "approach": 1,
+  "curious": 0.5,
+  "hover": 0.2,
+  "seated": 0.4
+ },
+ "startle": {
+  "startle": 1,
+  "confused": 0.3
+ },
+ "depart": {
+  "depart": 1,
+  "look": 0.5,
+  "seated": 0.6
+ },
+ "pet": {
+  "pet": 1,
+  "happy": 0.3,
+  "seated": 0.5
+ },
+ "long_pet": {
+  "long_pet": 1,
+  "pet": 0.5,
+  "sleepy": 0.3,
+  "seated": 0.6
+ },
+ "greet": {
+  "greet": 3,
+  "happy": 0.5,
+  "excited": 0.3
+ },
+ "stretch": {
+  "stretch": 1,
+  "settle": 0.3
+ },
+ "shy": {
+  "shy": 1,
+  "hover": 0.3,
+  "seated": 0.5
+ },
+ "rare": {
+  "rare": 1
+ },
+ "shake": {
+  "shake": 1,
+  "startle": 0.3
+ }
+}

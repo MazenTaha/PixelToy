@@ -13,6 +13,7 @@ try {
         --noconfirm --clean --onefile --windowed `
         --name PixelToy `
         --icon "$root\assets\icons\pixeltoy.ico" `
+        --add-data "$root\assets\companion;assets\companion" `
         --add-data "$root\assets\frames;assets\frames" `
         --add-data "$root\assets\frames.json;assets" `
         --add-data "$root\assets\icons;assets\icons" `

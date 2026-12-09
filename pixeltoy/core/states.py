@@ -62,6 +62,7 @@ class StateSpec:
 
 
 SPECS = {s.name: s for s in [
+    StateSpec("activity", "play", 3, max_time=60, activity="play", entry="invited game", exit="finish or cancel"),
     StateSpec(IDLE, "idle", 7, max_time=20,
               entry="nothing more important to do",
               exit="its idle time ends (then a decision is made) or anything else"),

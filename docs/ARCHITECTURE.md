@@ -12,7 +12,7 @@ tkinter can make a frameless, colour-keyed window that Windows treats as transpa
 
 ## One frame
 
-`app.App.tick` runs on a tkinter timer. The interval adapts: 16 ms while something moves or the cursor is near, 33 ms when calm, 100 ms asleep, 500 ms hidden. Each tick calls `App.update(now)`:
+`app.App.tick` runs on a tkinter timer. The interval adapts: 16 ms (60 fps) while something moves, is held or dragged, or the menu is open; 30 ms when calm; 100 ms asleep; 500 ms hidden. The 60 fps mode asks Windows for 1 ms timer wake-ups (`platform.win32.TimerResolution`) and releases them when calm, because the default 15.6 ms timer would turn a 16 ms wait into 31 ms. Each wait is shortened by the time the frame itself took. Each tick calls `App.update(now)`:
 
 1. **Safety.** Re-read monitors every 3 s, or at once on `WM_DISPLAYCHANGE` / work-area change / resume. Check for fullscreen apps every 1 s (hide or go quiet). Re-assert topmost every 1.5 s.
 2. **Senses.** `environment.senses.Senses.update` reads the cursor, mouse buttons, the system idle tick, sound level and battery, and turns them into facts (cursor speed, typing, music…) and events (`shake`, `click`, `focus`, `typing_stopped`, `beat`, `plugged_in`…).
@@ -26,7 +26,7 @@ tkinter can make a frameless, colour-keyed window that Windows treats as transpa
    5. Gestures → `interaction.controller.handle_gesture`.
    6. `Behaviors.update`: the current state's `update_<state>` handler.
    7. `DecisionMaker.decide` when a state finished, or `maybe_reconsider` every 0.5 s.
-   8. Personality tick, animation, particles and speech.
+   8. Personality tick, `Companion.tick` (emotion drift, calendar greeting, idle routines), animation, particles and speech.
    9. `ensure_on_screen`.
 6. **Render.** `ui.pet_window.PetWindow.render` asks the pet for its current frame (sprite key + procedural pose + facing) and redraws only when something changed. Scaled frames are cached.
 
@@ -41,7 +41,9 @@ Everything in `core/`, `physics/`, `animation/` (except loading PNGs), `personal
 | `core/behaviors.py` | What each state does: `enter_x`, `update_x`, `exit_x`, `resume_x`, plus reactions to events |
 | `core/decision.py` | What to do next: `demand()` for required states, `options()` for scored choices |
 | `core/pet.py` | The pet itself: owns body, machine, animation, personality, particles and speech; monitor handling |
-| `core/speech.py` | Speech lines and rate limits |
+| `core/companion.py` | `Companion` (`pet.mind`): emotions, preset knobs, local memory, the routine library and its pose overlays, reactions to state changes, landings and the calendar |
+| `core/dialogue.py` | `Dialogue` (`pet.speech`): the line library, cooldowns, hourly budget, eligibility, silence, history-aware weighted choice |
+| `core/games.py` | The nine menu mini-games, run inside the `activity` state |
 | `core/events.py` | A small event bus with history, used for the debug overlay and tests |
 | `interaction/` | Gesture recognition, and mapping gestures and menu commands to state requests |
 | `physics/engine.py` | `Body`, gravity, drag, landing, wall bounce, ground acceleration and deceleration |
@@ -181,6 +183,44 @@ Positions are in physical screen pixels. Speeds and gravity are given in art pix
 - **Air.** Drag, a terminal fall speed, and bounces off the walls and ceiling. The impact speed and fall height decide between a normal landing, a wobbly recovery and a dizzy one.
 - **Ground motion.** Acceleration and deceleration, so walking starts and stops smoothly and follow mode never overshoots.
 
+## Companion
+
+`core/companion.py`, `core/dialogue.py` and `core/games.py` sit on top of the behaviour engine. They never move the body or change state by themselves except through the state machine, so priorities, physics and focus mode keep the last word.
+
+**Data, all editable JSON in `assets/companion/`:**
+
+| File | Holds |
+|---|---|
+| `dialogue.json` | 644 lines in 58 categories. A line is a string, or an object that overrides any `Line` field: `states`, `emotions`, `hours`, `energy`, `affection`, `interactions`, `weight`, `rarity`, `cooldown`, `duration`, `priority`, `interrupt` |
+| `categories.json` | Per category: bubble `kind` (speech, thought, status), `cooldown`, `chance` of speaking at all, `ambient` (shares the hourly chatter budget), `priority`, `interrupt` |
+| `sequences.json` | 120 routines in 28 groups. A routine is a list of pose names from `POSES` in `companion.py`, or a branch step (`rest_if_tired`, `look_at_cursor`) |
+| `pools.json` | For each situation (27 of them: idle, hover, long_pet, greet, landing shake…), which routine groups may answer and with what weight |
+| `calendar.json` | Dates that change the first greeting of a day, and the days-together counts it celebrates |
+
+**Emotions.** 14 levels, each decaying by 8 % a second toward a target set by energy, the hour, how long you've been quiet and its posture. Events (`feel()`) push one up. The strongest becomes the current emotion only when it clearly leads, so moods don't flicker. The emotion changes the routine pace and which lines are eligible.
+
+**Routines.** `Companion.pick(situation)` takes the situation's pool, drops routines whose start or end posture doesn't match (seated vs standing), never repeats the last one, and weights the rest by group weight × how long ago each was played (full weight after 24 other routines). The chosen poses are drawn over the state's own animation by `pet.render_frame`, using the same pixel-exact transforms as the animations.
+
+**Dialogue.** `Dialogue.say(category, …)`:
+1. a global gap between lines, longer when you've been dismissing that category;
+2. the category cooldown and, for unprompted remarks, the hourly budget;
+3. eligibility of each line (state, emotion, hour, energy, affection, how well it knows you, the line's own cooldown);
+4. the category's chance roll: silence is a valid answer, and a refused roll retries sooner;
+5. lines not in the 700-entry history first, otherwise the oldest third;
+6. a weighted draw.
+Sleep allows only sleep, waking and fall lines. Focus mode, typing and fullscreen apps clear and block bubbles.
+
+**Presets.** Quiet, Balanced and Playful are fixed values for six knobs: dialogue frequency, exploration, playfulness, curiosity, expression and rare reactions. Moving a knob switches to Custom, starting from the preset in use.
+
+**Memory.** `Memory` keeps capped counters (gestures, hours, games, dismissed categories, days together) and bounded deques of recent routines and line IDs. It is saved in `state.json`, restored at start, and cleared by *Clear learned preferences*.
+
+### Adding content
+
+- **A line:** add it to its category in `dialogue.json`. A new category also needs a `say("name")` call somewhere and, if it is not a plain speech line, an entry in `categories.json`.
+- **A routine:** add a list of pose names to a group in `sequences.json`. A new pose goes in `POSES`; `tests/test_poses.py` checks that it keeps the palette, the feet, the face and two feet.
+- **A date:** add `"MM-DD": "category"` to `calendar.json` and lines for that category.
+- Run `python tools/simulate_companion.py` afterwards: it simulates hours of use and reports repetition, which categories and routines were reached, and the update cost.
+
 ## Persistence
 
 All files live in `%APPDATA%\PixelToy`. Set `PIXELTOY_DATA` to use another folder, for example for testing.
@@ -188,7 +228,7 @@ All files live in `%APPDATA%\PixelToy`. Set `PIXELTOY_DATA` to use another folde
 | File | Contents |
 |---|---|
 | `settings.json` | Settings (schema in `persistence/settings.py`, validated on load and on every change) |
-| `state.json` | Personality, monitor and position, last seen, counters, greeted day |
+| `state.json` | Personality, monitor and position, last seen, counters, greeted day, and the companion's memory (interaction counts, recent routine and line IDs, greeted dates) unless *Learn interaction preferences* is off |
 | `pixeltoy.log` | Rotating log (256 KB plus one backup) with every state transition and its reason |
 
 Files are written atomically: a temp file, then a rename, retried if antivirus briefly locks it. A file that can't be parsed is renamed to `*.corrupt` and replaced with defaults. A UTF-8 byte-order mark (Notepad, PowerShell) is accepted.
@@ -218,3 +258,7 @@ python -m pytest -q
 | `test_animation.py` | Controller modes and chaining, asset presence, procedural transforms keep palette, anchor, eyes and two legs, sprite fallbacks |
 | `test_physics.py` | Gravity, landing, wall bounce, delta-time independence, surfaces and clamping |
 | `test_state_and_settings.py` | Personality rules, activity thresholds, senses, settings validation, corrupt or BOM files, atomic save, state round-trip |
+| `test_companion.py` | Content inventory, routine interruption, games won and cancelled, a focused hour, repeated gestures, memory across restarts, landings, a window closing underfoot, sleep stirring, calendar dates, slow repeated clicks |
+| `test_poses.py` | Every companion pose keeps the palette, the feet, the face and two feet; every routine step exists |
+
+`tools/simulate_companion.py` is not a test but a report: ten scenarios (an hour of use, 90 minutes away, repeated clicking, petting, drag and drop, mood swings, two hours of focus, five restarts, eight mixed hours, and commands, events, the calendar and games) over three seeds.

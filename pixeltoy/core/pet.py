@@ -19,7 +19,9 @@ from .decision import DecisionMaker
 from .events import EventBus
 from .machine import StateMachine
 from .perception import Perception
-from .speech import Speech
+from .dialogue import Dialogue
+from .companion import Companion
+from .games import Games
 from .states import AIRBORNE, HELD, SPECS, FALLING, SLEEPING
 
 
@@ -42,7 +44,9 @@ class Pet:
         self.move = MovementController(self.physics)
         self.body = Body()
         self.particles = ParticleSystem(self.rng)
-        self.speech = Speech(self.rng)
+        self.speech = Dialogue(self.rng)
+        self.mind = Companion(self)
+        self.games = Games(self)
         self.activity = ActivityMonitor()
         self.p = Perception(now=now)
         self.facing = self.rng.choice((-1, 1))
@@ -72,6 +76,7 @@ class Pet:
         self.physics.settle(self.body, self.surfaces[0])
         self.behaviors = Behaviors(self)
         self.decider = DecisionMaker(self)
+        self.machine.listeners.append(self.mind.transition)
         self.machine.force("idle", 7, "start", dur=1.5)
 
     # ------------------------------------------------------------ settings
@@ -171,7 +176,7 @@ class Pet:
     # ------------------------------------------------------------- helpers
     def say(self, key, important=False, cooldown=60.0, seconds=2.6):
         muted = (self.settings.focus_mode or self.p.typing or self.p.fullscreen)
-        return self.speech.say(key, self.now, important, cooldown, seconds, muted)
+        return self.speech.say(key, self.now, important, cooldown, seconds, muted, self)
 
     def spawn(self, kind, x, y, **kw):
         if self.p.fullscreen and self.settings.fullscreen != "ignore":
@@ -227,14 +232,17 @@ class Pet:
         for name, data in events:
             self.behaviors.on_event(name, data)
         for g in gestures:
-            self.behaviors.on_gesture(g)
+            if not self.games.gesture(g.name,g.data):
+                self.behaviors.on_gesture(g)
+        self.games.update(dt)
         self.behaviors.update(dt)
+        self.mind.tick()
         if self.machine.finished:
             self.decider.decide()
         else:
             self.decider.maybe_reconsider()
         st = self.machine.state
-        self.pers.tick(dt, SPECS[st].activity, night=p.night)
+        self.pers.tick(dt, SPECS[st].activity, night=p.night and self.settings.time_behaviors)
         self.frame = self.anim.update(dt)
         self.particles.update(dt)
         self.speech.update(now)
@@ -244,7 +252,7 @@ class Pet:
     # ------------------------------------------------------------ rendering
     def render_frame(self):
         """(sprite key, fx, facing) to draw now."""
-        f = self.frame or self.anim.frame
+        f = self.mind.pose() or self.frame or self.anim.frame
         fx = f.fx
         gx, gy = self.gaze
         if gx and f.key in GAZE_X_FRAMES and fx.face_x == 0:
@@ -271,6 +279,8 @@ class Pet:
         return {
             "state": f"{m.state} (layer {m.layer if m.layer < 99 else 'done'})",
             "reason": m.reason + (f" | {self.reason_detail}" if self.reason_detail else ""),
+            "feeling": self.mind.emotion,
+            "routine": self.mind.last_sequence,
             "anim": f"{self.anim.name} #{self.anim.index}",
             "frame": self.render_frame()[0],
             "last event": self.bus.last[1] if self.bus.last else "-",

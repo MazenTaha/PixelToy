@@ -18,6 +18,10 @@ def handle_gesture(beh, g):
     name = g.name
     pet.bus.publish("gesture", pet.now, gesture=name)
     asleep = st == SLEEPING
+    mind = pet.mind
+    mind.remember("gesture."+name)
+    mind.remember("hour."+str(pet.p.hour))
+    beh.last_interaction = pet.now
 
     if name == "hold":
         beh.grip = (pet.body.x - pet.p.cursor[0], pet.body.y - pet.p.cursor[1])
@@ -27,6 +31,7 @@ def handle_gesture(beh, g):
             beh.grip = (pet.body.x - pet.p.cursor[0], pet.body.y - pet.p.cursor[1])
             if asleep:
                 pet.mark("exclaim")
+        mind.feel("surprised" if g.data.get("fast") else "curious",.35)
         m.request(DRAGGED, 2, "dragged")
     elif name == "release":
         if st in HELD:
@@ -40,6 +45,21 @@ def handle_gesture(beh, g):
             return                                   # finish the physical action first
         else:
             pet.pers.apply("clicked")
+            mind.clicks = mind.clicks+1 if pet.now-mind.last_click<7 else 1
+            mind.last_click = pet.now
+            if pet.pers.p.energy < 28 or mind.clicks>1:
+                # 2nd tap playful, 3rd excited, 4th puzzled, then it asks you to stop
+                group = ("sleepy" if pet.pers.p.energy<28 else "repeat" if mind.clicks==2
+                         else "excited" if mind.clicks==3 else "confused" if mind.clicks==4
+                         else "enough")
+                mind.feel({"repeat":"playful","confused":"confused",
+                           "enough":"mildly annoyed"}.get(group,group))
+                if m.request(HAPPY,3,"responding to "+group,dur=1.5):
+                    mind.perform("confused" if group=="enough" else group)
+                pet.say(group,important=True,cooldown=8)
+                return
+            mind.feel("happy")
+            pet.say("click",important=True,cooldown=15)
             ex = pet.pers.excitement()
             beh.jump(14 + 16 * ex, 0.0, layer=3, reason="single click: happy jump",
                      then=(HAPPY, 3, {"dur": 0.6 + ex}))
@@ -49,6 +69,15 @@ def handle_gesture(beh, g):
             m.data["then"] = None
         elif st not in BUSY:
             pet.pers.apply("clicked")
+            mind.feel("playful")
+            if (mind.strokes>=3 and pet.now-mind.last_stroke<4 and pet.now-mind.last_combo>600
+                    and mind.knob("rarity") and pet.rng.random()<.12*mind.knob("rarity")):
+                mind.last_combo=pet.now
+                m.request(PLAYING,3,"secret slipper encore",direct=True)
+                mind.perform("rare")
+                pet.say("rare",important=True)
+                return
+            pet.say("double",important=True)
             m.request(PLAYING, 3, "double click: play", direct=True)
     elif name == "rapid_clicks":
         if st not in HELD and st not in AIRBORNE:
@@ -59,17 +88,24 @@ def handle_gesture(beh, g):
             if asleep:
                 beh.wake("lots of clicks", layer=3, startled=True)
             else:
+                mind.feel("mildly annoyed" if pet.now-mind.last_click<6 else "confused")
                 pet.pers.apply("dizzy")
                 m.force(RECOVERING, 2, "too many clicks: dizzy", dizzy=True, clicks=True)
     elif name == "hover_start":
         if st in (IDLE, SITTING, CURIOUS) and not pet.settings.focus_mode:
-            m.request(CURIOUS, 3, "cursor hovering over it", hover=True)
+            if m.request(CURIOUS, 3, "cursor hovering over it", hover=True):
+                mind.perform("hover")
         elif asleep and pet.pers.p.affection > 40:
             pet.spawn("heart_s", pet.body.x, pet.body.y - pet.body_h * 0.6,
                       vy=-14 * pet.scale, life=1.0, wobble=3 * pet.scale)
+    elif name in ("hover_long","orbit"):
+        mind.feel("shy" if name=="hover_long" else "curious")
+        mind.perform("shy" if name=="hover_long" and pet.pers.p.affection<40 else "watch")
     elif name == "hover_end":
         if st == CURIOUS and m.data.get("hover"):
             m.complete("cursor left")
+            if m.request(IDLE,6,"cursor departed",dur=1.5):
+                mind.perform("depart")
     elif name == "pet":
         if asleep:
             beh.wake("petted while asleep", layer=3)
@@ -80,6 +116,16 @@ def handle_gesture(beh, g):
             m.request(PETTED, 3, "petting recognised")
         if m.state == PETTED:
             beh.stroke()
+            mind.strokes = mind.strokes+1 if pet.now-mind.last_stroke<1.5 else 1
+            mind.last_stroke = pet.now
+            mind.feel("affectionate",.3)
+            if mind.strokes==6:
+                pet.say("long_pet",important=True)
+                mind.perform("long_pet")
+            if mind.strokes==12:
+                m.request(SITTING,3,"relaxed after stroking",dur=6,why="petted")
+                mind.feel("sleepy")
+                mind.perform("sleepy")
 
 
 def command(beh, cmd):
@@ -87,6 +133,14 @@ def command(beh, cmd):
     pet = beh.pet
     m = pet.machine
     st = m.state
+    pet.mind.remember("command."+cmd)
+    if cmd=="focus":
+        pet.mind.remember("quiet."+str(pet.p.hour))
+        pet.speech.clear()
+        if not pet.p.typing and not pet.p.fullscreen and not st==SLEEPING:
+            pet.speech.say("focus",pet.now,important=True,cooldown=600,pet=pet)
+    if pet.games.key:
+        pet.games.finish("cancelled")
     beh.last_interaction = pet.now
     pet.bus.publish("command", pet.now, command=cmd)
     if cmd == "play":

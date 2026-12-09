@@ -39,7 +39,7 @@ class DecisionMaker:
         away = pet.activity.level == "away"
         idle = pet.activity.level == "idle"
         # explicit modes (layer 4)
-        if s.follow and not away:
+        if s.follow and not s.focus_mode and not away:
             return FOLLOWING, 4, "follow mode is on", {}
         if s.focus_mode and not away:
             return FOCUS, 4, "focus mode is on", {}
@@ -116,7 +116,7 @@ class DecisionMaker:
         prof = pet.pers.profile
         p = pet.p
         S = pet.scale
-        night = p.night
+        night = p.night and pet.settings.time_behaviors
         sleepy = pet.pers.sleepiness(night)
         play = pet.pers.playfulness()
         act = prof["activity"]
@@ -134,6 +134,12 @@ class DecisionMaker:
                    f"energy {pp.energy:.0f}{', night' if night else ''}",
                    {"_state": SITTING, "dur": 1.5, "then_sleep": True,
                     "sleep_why": "night" if night else "tired"})
+        if pet.settings.adaptation and on_floor and pp.energy<65:
+            visits=[pet.mind.memory.counts["seat."+str(i)] for i in range(4)]
+            tx=pet.bounds[0]+(visits.index(max(visits))+.5)*(pet.bounds[2]-pet.bounds[0])/4
+            if max(visits)>=3 and abs(tx-b.x)>40*S:
+                yield ("rest_spot",.42+sleepy/2,"familiar resting place",
+                       {"_state":WALKING,"purpose":"rest_spot","target":tx})
         if pp.energy > 20:
             wander = 0.15 * act + pp.curiosity / 400 + min(0.3, still_t / 60)
             tx = self._wander_target(80, 380)
@@ -185,6 +191,7 @@ class DecisionMaker:
         pet = self.pet
         scored = []
         for name, score, why, data in self.options():
+            score += pet.mind.score(name) - .035*self.recent.count(name)
             if name in self.recent[-1:]:
                 score -= 0.25                      # don't repeat the same thing
             elif name in self.recent:

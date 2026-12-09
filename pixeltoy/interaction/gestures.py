@@ -40,6 +40,9 @@ class GestureRecognizer:
         self.path = []                 # (t, x, y) samples while over the body
         self.last_stroke = -1e9
         self.stroking = False
+        self.long_hover = False
+        self.entry = None
+        self.orbited = False
         self.up_since = None
         self.out = []
 
@@ -111,7 +114,7 @@ class GestureRecognizer:
             if st in ("pressed", "holding") and moved > self.drag_px:
                 self.state = "dragging"
                 self.pending_click = None
-                self._emit("drag_start")
+                self._emit("drag_start", fast=moved/max(.016,t-self.press_t)>self.drag_px*18)
             elif st == "pressed" and t - self.press_t >= self.hold_time:
                 self.state = "holding"
                 self.pending_click = None
@@ -121,7 +124,7 @@ class GestureRecognizer:
         if self.pending_click is not None and t - self.pending_click > self.dbl:
             self.pending_click = None
             if t >= self.mute_until:
-                self._emit("click")
+                self._emit("click", pressed_at=self.press_t)
 
         self._hover(t, x, y, inside)
         return self.take()
@@ -131,9 +134,20 @@ class GestureRecognizer:
             self.outside_since = None
             if self.inside_since is None:
                 self.inside_since = t
+                self.long_hover = self.orbited = False
+                self.entry = (x,y)
             if not self.hovering and t - self.inside_since >= self.hover_delay:
                 self.hovering = True
                 self._emit("hover_start")
+            if self.hovering and not self.long_hover and t-self.inside_since>3:
+                self.long_hover=True
+                self._emit("hover_long")
+            if len(self.path)>5 and not self.orbited and self.entry and t-self.inside_since>.6:
+                xs=[p[1] for p in self.path]; ys=[p[2] for p in self.path]
+                if (max(xs)-min(xs)>self.drag_px*2 and max(ys)-min(ys)>self.drag_px*2
+                        and math.dist((x,y),self.entry)<self.drag_px):
+                    self.orbited=True
+                    self._emit("orbit")
             # petting = rubbing back and forth over the body
             self.path.append((t, x, y))
             self.path = [p for p in self.path if t - p[0] < 1.5]

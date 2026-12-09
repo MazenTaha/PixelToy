@@ -55,10 +55,10 @@ class StatusWindow:
             return
         pet = self.pet
         p = pet.pers.p
-        self.mood.config(text=f"{config.PET_NAME} is {pet.pers.mood()}")
+        self.mood.config(text=f"{config.PET_NAME} is {pet.mind.emotion}")
         st = pet.machine.state.replace("_", " ")
         why = pet.machine.reason
-        self.doing.config(text=f"Now: {st} ({why})")
+        self.doing.config(text=(pet.games.cue or f"Now: {st} ({why})"))
         for a in ATTRS:
             c, bar, val, ticks = self.bars[a]
             v = getattr(p, a)
@@ -68,7 +68,7 @@ class StatusWindow:
             val.config(text=f"{v:3.0f}")
         k = pet.counters
         self.counts.config(text=f"Petted {k['pets']}x   Played {k['plays']}x   "
-                                f"Clicked {k['clicks']}x")
+                                f"Clicked {k['clicks']}x" + ("\n"+pet.games.last_result if pet.games.last_result else ""))
 
     @property
     def is_open(self):

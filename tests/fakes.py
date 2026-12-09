@@ -37,17 +37,25 @@ class Harness:
                        rng=random.Random(seed), start_x_frac=0.5)
         self.cursor = (300, 500)
         self.cursor_speed = 0.0
+        self.cursor_vx = 0.0
         self.cursor_still = 10.0
+        self._prev_cursor = self.cursor
         self.idle = 0.0
         self.typing = False
         self.music = False
         self.fullscreen = False
+        self.hour = 14
+        self.active_streak = 0.0
+        self.ledges = []
 
     def perception(self):
         return Perception(now=self.t, wall=self.wall, cursor=self.cursor,
-                          cursor_speed=self.cursor_speed, cursor_still=self.cursor_still,
+                          cursor_speed=self.cursor_speed, cursor_vx=self.cursor_vx,
+                          cursor_still=self.cursor_still,
                           typing=self.typing, typing_quiet=0.0 if self.typing else 99.0,
-                          music=self.music, idle=self.idle, hour=14, night=False,
+                          music=self.music, idle=self.idle, hour=self.hour,
+                          active_streak=self.active_streak, ledges=list(self.ledges),
+                          night=self.hour >= 23 or self.hour < 6,
                           monitors=self.monitors, fullscreen=self.fullscreen)
 
     def step(self, dt=1 / 60, gestures=(), events=()):
@@ -55,6 +63,15 @@ class Harness:
         self.wall += dt
         self.idle += dt
         self.cursor_still += dt
+        # cursor speed from how far it moved since the last step, as Senses does
+        dx = self.cursor[0] - self._prev_cursor[0]
+        dy = self.cursor[1] - self._prev_cursor[1]
+        self._prev_cursor = self.cursor
+        if dx or dy:
+            self.cursor_speed = (dx * dx + dy * dy) ** 0.5 / dt
+            self.cursor_vx = dx / dt
+        else:
+            self.cursor_speed = self.cursor_vx = 0.0
         self.pet.update(self.perception(), gestures, events)
 
     def run(self, seconds, dt=1 / 60, check=None):

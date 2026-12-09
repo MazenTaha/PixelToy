@@ -15,6 +15,7 @@ class CharacterState:
         self.x_frac = None            # horizontal position on that monitor's work area, 0..1
         self.last_seen = None         # wall-clock time of the last save
         self.greeted_day = ""
+        self.memory = {}
         self.counters = {"pets": 0, "plays": 0, "clicks": 0}
 
     @property
@@ -33,6 +34,7 @@ class CharacterState:
 
     def load(self):
         data = self.store.load()
+        self.memory = data.get("memory", {})
         self.personality = Personality.from_dict(data.get("personality"))
         mi = data.get("monitor_index")
         self.monitor_index = mi if isinstance(mi, int) and 0 <= mi < 16 else None
@@ -59,6 +61,7 @@ class CharacterState:
         self.last_seen = time.time()
         return self.store.save({
             "personality": self.personality.to_dict(),
+            "memory": self.memory,
             "monitor_index": self.monitor_index,
             "x_frac": self.x_frac,
             "last_seen": self.last_seen,

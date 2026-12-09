@@ -28,10 +28,14 @@ from .platform import startup
 from .platform import win32 as w
 from .ui.menu import SEP, MenuItem, PixelMenu
 from .ui.pet_window import PetWindow
+from .core.games import GAMES
 
 log = logging.getLogger("pixeltoy")
 
-FAST_MS, NORMAL_MS, SLOW_MS, HIDDEN_MS = 16, 33, 100, 500
+# Frame intervals. FAST runs with a 1 ms system timer (60 fps). The others use
+# Windows' default 15.6 ms timer, which rounds waits up to its next tick:
+# 30 ms lands on two ticks (32 fps) where 33 ms would become three (21 fps).
+FAST_MS, NORMAL_MS, SLOW_MS, HIDDEN_MS = 16, 30, 100, 500
 
 
 def setup_logging():
@@ -70,6 +74,8 @@ class App:
                        start_x_frac=self.state.x_frac, start_monitor=self.state.monitor_index)
         self.pet.counters = self.state.counters
         self.pet.greeted_day = self.state.greeted_day
+        if self.settings.adaptation:
+            self.pet.mind.memory.restore(self.state.memory)
         self.window = PetWindow(root, self.sprites, self.on_press, self.on_release,
                                 self.on_right_click)
         self.window.set_topmost(self.settings.always_on_top)
@@ -102,6 +108,7 @@ class App:
         self.t_ui = 0.0
         self.fps_frames, self.fps_t, self.fps = 0, now, 0.0
         self.tick_ms = NORMAL_MS
+        self.timer_res = w.TimerResolution()
         self.errors = 0
         self.window.render(self.pet)
         self.window.show(True)
@@ -112,9 +119,14 @@ class App:
         if self.menu.is_open:
             self.menu.close()
         x0, y0, x1, y1 = self.pet.box()
-        if x0 - 4 <= x <= x1 + 4 and y0 - 4 <= y <= y1 + 2:
+        if self.window.bubble.hit(x-self.window.origin[0], y-self.window.origin[1]) and not self.pet.games.key:
+            self.pet.mind.remember("dismiss."+self.pet.speech.category)
+            self.pet.speech.clear()
+        elif x0 - 4 <= x <= x1 + 4 and y0 - 4 <= y <= y1 + 2:
             self.gestures.press(x, y, time.perf_counter())
         else:
+            if self.pet.speech.text:
+                self.pet.mind.remember("dismiss."+self.pet.speech.category)
             self.pet.speech.clear()                 # clicked the bubble: dismiss it
 
     def on_release(self, x, y):
@@ -136,6 +148,8 @@ class App:
             MenuItem("Follow me", lambda: s.set("follow", True), "heart_s", enabled=not s.follow),
             MenuItem("Stop following", lambda: s.set("follow", False), "heart_s",
                      enabled=s.follow),
+            MenuItem("Activities...", self.open_games, "note", enabled=not asleep and not s.focus_mode),
+            MenuItem("End activity", lambda: self.pet.games.finish("cancelled"), enabled=bool(self.pet.games.key)),
             MenuItem("Let's play", lambda: self.command("play"), "spark_s"),
             MenuItem("Sit down", lambda: self.command("sit"), "dust_s", enabled=not asleep),
             MenuItem("Go to sleep", lambda: self.command("sleep"), "z_small", enabled=not asleep),
@@ -153,6 +167,20 @@ class App:
         self.menu.open(x, y, items, config.PET_NAME, f"feeling {self.pet.pers.mood()}", mon.work, mon.dpi,
                        time.perf_counter())
 
+    def open_games(self):
+        x,y=self.desktop.cursor()
+        mon=self.pet.monitor_at(x,y)
+        games = list(GAMES)
+        if self.settings.adaptation:
+            games.sort(key=lambda k: -self.pet.mind.memory.counts["game."+k])
+        items=[MenuItem(GAMES[k], lambda k=k:self.pet.games.start(k), "note") for k in games]
+        self.menu.open(x,y,items,"Activities","Choose a game",mon.work,mon.dpi,time.perf_counter())
+
+    def clear_learning(self):
+        self.pet.mind.memory.restore({})
+        self.pet.speech.recent.clear()
+        self.save_state()
+
     def command(self, name):
         controller.command(self.pet.behaviors, name)
 
@@ -162,7 +190,7 @@ class App:
             self.settings_win.focus()
             return
         self.settings_win = SettingsWindow(self.root, self.settings, self.monitors,
-                                           self.reset_personality)
+                                           self.reset_personality, on_clear=self.clear_learning)
 
     def show_status(self):
         from .ui.status_window import StatusWindow
@@ -200,6 +228,8 @@ class App:
             pet.apply_settings()
         if key in ("scale", "sensitivity"):
             self.gestures.set_params(pet.scale, self.settings.sensitivity)
+        if key == "adaptation" and not value:
+            self.clear_learning()
         if key == "follow":
             self.command("follow" if value else "unfollow")
         elif key == "focus_mode":
@@ -256,12 +286,16 @@ class App:
             if self.errors >= 3:                 # recover instead of freezing
                 self.pet.relocate(self.pet.monitor, reason="recovered from an error")
                 self.errors = 0
-        self.root.after(self.tick_ms, self.tick)
+        # Schedule against a deadline: the frame's own cost comes off the wait.
+        self.timer_res.set(self.tick_ms <= FAST_MS)
+        spent_ms = (time.perf_counter() - now) * 1000.0
+        self.root.after(max(1, round(self.tick_ms - spent_ms)), self.tick)
 
     def set_hidden(self, hidden):
         self.hidden = hidden
         self.window.show(not hidden)
         if hidden:
+            self.pet.games.finish('cancelled')
             self.menu.close()
 
     def update(self, now):
@@ -344,12 +378,13 @@ class App:
         if now - self.fps_t >= 1.0:
             self.fps = self.fps_frames / (now - self.fps_t)
             self.fps_frames, self.fps_t = 0, now
-        near = abs(cursor[0] - pet.body.x) < 300 and abs(cursor[1] - pet.body.y) < 300
+        # 60 fps only while something actually moves or the mouse is on it;
+        # a cursor resting nearby is followed fine at 30 fps.
         if self.gestures.state != "idle" or self.menu.is_open or self.debug is not None:
             self.tick_ms = FAST_MS
         elif pet.machine.state == SLEEPING and pet.speech.text is None:
             self.tick_ms = SLOW_MS          # drifting Zzz look fine at 10 fps
-        elif pet.busy_rendering or near:
+        elif pet.busy_rendering:
             self.tick_ms = FAST_MS
         else:
             self.tick_ms = NORMAL_MS
@@ -385,6 +420,7 @@ class App:
         st.x_frac = min(1.0, max(0.0, (pet.body.x - work[0]) / max(1, work[2] - work[0])))
         st.greeted_day = pet.greeted_day
         st.counters = pet.counters
+        st.memory = pet.mind.memory.export() if self.settings.adaptation else {}
         st.save()
 
     def quit(self):
@@ -396,6 +432,7 @@ class App:
             if self.tray is not None:
                 self.tray.remove()
             self._toggle_debug(False)
+            self.timer_res.set(False)
             self.window.destroy()
             self.root.destroy()
 

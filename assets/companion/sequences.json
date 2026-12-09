@@ -1,0 +1,682 @@
+{
+ "idle": {
+  "Breathing room": [
+   "inhale",
+   "exhale",
+   "still"
+  ],
+  "Check both slippers": [
+   "left",
+   "down",
+   "right"
+  ],
+  "Leaf in a breeze": [
+   "leaf",
+   "settle",
+   "leaf"
+  ],
+  "Watch the ceiling": [
+   "up",
+   "blink",
+   "rest_if_tired"
+  ]
+ },
+ "look": {
+  "Trace the horizon": [
+   "look_at_cursor",
+   "still",
+   "right"
+  ],
+  "Peek overhead": [
+   "tilt",
+   "up",
+   "blink"
+  ],
+  "Listen at the rim": [
+   "lean",
+   "wait",
+   "tilt"
+  ],
+  "Distracted leaf": [
+   "leaf",
+   "right",
+   "up"
+  ]
+ },
+ "settle": {
+  "Fold into a seat": [
+   "sit",
+   "tuck",
+   "rest"
+  ],
+  "Shift the weight": [
+   "lean",
+   "settle",
+   "sit"
+  ],
+  "Close the shop": [
+   "sit",
+   "slow",
+   "shut"
+  ],
+  "Footrest test": [
+   "tap",
+   "sit",
+   "rest"
+  ]
+ },
+ "sleepy": {
+  "Catch a yawn": [
+   "slow",
+   "shut",
+   "sit"
+  ],
+  "One more look": [
+   "up",
+   "slow",
+   "tuck"
+  ],
+  "Heavy rim": [
+   "down",
+   "exhale",
+   "shut"
+  ],
+  "Last little stretch": [
+   "reach",
+   "fold",
+   "rest"
+  ]
+ },
+ "relax": {
+  "Unwind after a lap": [
+   "exhale",
+   "tap",
+   "rest"
+  ],
+  "Settle the soil": [
+   "rock",
+   "settle",
+   "rest"
+  ],
+  "Loosen the leaf": [
+   "leaf",
+   "fold",
+   "sit"
+  ],
+  "Quiet grin": [
+   "smile",
+   "slow",
+   "rest"
+  ]
+ },
+ "click": {
+  "Return a nod": [
+   "down",
+   "up",
+   "smile"
+  ],
+  "Inspect the tap": [
+   "tilt",
+   "left",
+   "blink"
+  ],
+  "Stand at attention": [
+   "inhale",
+   "tall",
+   "leaf"
+  ],
+  "Soft hello": [
+   "slow",
+   "smile",
+   "tilt"
+  ]
+ },
+ "repeat": {
+  "Match the knock": [
+   "tap",
+   "tap",
+   "still"
+  ],
+  "Second opinion": [
+   "left",
+   "right",
+   "tilt"
+  ],
+  "Count the boops": [
+   "blink",
+   "tap",
+   "blink"
+  ],
+  "Mock inspection": [
+   "down",
+   "tilt",
+   "nod"
+  ]
+ },
+ "happy": {
+  "Victory wiggle": [
+   "leaf",
+   "grin",
+   "leaf"
+  ],
+  "Tiny jig": [
+   "tap",
+   "switch",
+   "grin"
+  ],
+  "Close-eyed smile": [
+   "smile",
+   "shut",
+   "inhale"
+  ],
+  "Spring in the pot": [
+   "dip",
+   "tall",
+   "settle"
+  ]
+ },
+ "excited": {
+  "Double bounce": [
+   "dip",
+   "tall",
+   "dip",
+   "tall"
+  ],
+  "Rustle fanfare": [
+   "leaf",
+   "swish",
+   "grin"
+  ],
+  "Turn and beam": [
+   "pivot",
+   "switch",
+   "grin"
+  ],
+  "Toe salute": [
+   "tap",
+   "tall",
+   "nod"
+  ]
+ },
+ "play": {
+  "Slipper solo": [
+   "tap",
+   "switch",
+   "tap"
+  ],
+  "Pot percussion": [
+   "dip",
+   "tap",
+   "nod"
+  ],
+  "Play dead": [
+   "tilt",
+   "fold",
+   "shut"
+  ],
+  "Peekaboo": [
+   "shut",
+   "wait",
+   "grin"
+  ]
+ },
+ "curious": {
+  "Lean closer": [
+   "lean",
+   "tilt",
+   "up"
+  ],
+  "Check the shadow": [
+   "down",
+   "lean",
+   "blink"
+  ],
+  "Wait for motion": [
+   "left",
+   "wait",
+   "tilt"
+  ],
+  "Peek round the rim": [
+   "tilt",
+   "right",
+   "tall"
+  ]
+ },
+ "approach": {
+  "Hear soft steps": [
+   "left",
+   "leaf",
+   "lean"
+  ],
+  "Meet the point": [
+   "down",
+   "tilt",
+   "smile"
+  ],
+  "Cautious welcome": [
+   "lean",
+   "back",
+   "lean"
+  ],
+  "Look beyond": [
+   "right",
+   "up",
+   "tilt"
+  ]
+ },
+ "startle": {
+  "Catch the wobble": [
+   "back",
+   "rock",
+   "settle"
+  ],
+  "Leaf shiver": [
+   "swish",
+   "leaf",
+   "blink"
+  ],
+  "Duck then peek": [
+   "dip",
+   "wait",
+   "up"
+  ],
+  "Two-foot brace": [
+   "dip",
+   "down",
+   "tall"
+  ]
+ },
+ "hover": {
+  "Stand very still": [
+   "still",
+   "up",
+   "blink"
+  ],
+  "Follow the shadow": [
+   "left",
+   "up",
+   "right"
+  ],
+  "Leaf inspection": [
+   "leaf",
+   "tilt",
+   "leaf"
+  ],
+  "Mirror a lean": [
+   "lean",
+   "rock",
+   "tilt"
+  ]
+ },
+ "watch": {
+  "Eye the parked arrow": [
+   "up",
+   "wait",
+   "blink"
+  ],
+  "Quiet question": [
+   "tilt",
+   "wait",
+   "nod"
+  ],
+  "Patient vigil": [
+   "sit",
+   "up",
+   "slow"
+  ],
+  "Shy glance": [
+   "back",
+   "left",
+   "smile"
+  ]
+ },
+ "depart": {
+  "Search the air": [
+   "up",
+   "left",
+   "right"
+  ],
+  "Last glance": [
+   "right",
+   "still",
+   "blink"
+  ],
+  "Look behind": [
+   "pivot",
+   "lean",
+   "still"
+  ],
+  "Settle after company": [
+   "exhale",
+   "slow",
+   "sit"
+  ]
+ },
+ "pet": {
+  "Lean into stroke": [
+   "lean",
+   "smile",
+   "lean"
+  ],
+  "Brush the high leaf": [
+   "leaf",
+   "shut",
+   "leaf"
+  ],
+  "Nuzzle the breeze": [
+   "tilt",
+   "grin",
+   "tilt"
+  ],
+  "Warm the glaze": [
+   "smile",
+   "dip",
+   "still"
+  ]
+ },
+ "long_pet": {
+  "Doze against the breeze": [
+   "lean",
+   "shut",
+   "rest"
+  ],
+  "Fold the tired leaf": [
+   "fold",
+   "slow",
+   "shut"
+  ],
+  "Slipper lullaby": [
+   "tap",
+   "slow",
+   "rest"
+  ],
+  "Sleepy smile": [
+   "grin",
+   "tuck",
+   "shut"
+  ]
+ },
+ "greet": {
+  "Recognise a friend": [
+   "up",
+   "grin",
+   "nod"
+  ],
+  "Two-step welcome": [
+   "tap",
+   "switch",
+   "smile"
+  ],
+  "Open the leaves": [
+   "fold",
+   "leaf",
+   "tall"
+  ],
+  "Morning bow": [
+   "lean",
+   "dip",
+   "tall"
+  ]
+ },
+ "stretch": {
+  "Test each ankle": [
+   "tap",
+   "switch",
+   "reach"
+  ],
+  "Lengthen the stem": [
+   "dip",
+   "reach",
+   "tall"
+  ],
+  "Uncurl the leaves": [
+   "fold",
+   "swish",
+   "leaf"
+  ],
+  "Shake out sleep": [
+   "slow",
+   "reach",
+   "grin"
+  ]
+ },
+ "bored": {
+  "Measure the floor": [
+   "down",
+   "left",
+   "right"
+  ],
+  "Invent a rhythm": [
+   "tap",
+   "nod",
+   "switch"
+  ],
+  "Shadow puzzle": [
+   "tilt",
+   "down",
+   "rock"
+  ],
+  "Try a new stance": [
+   "lean",
+   "pivot",
+   "still"
+  ]
+ },
+ "edge": {
+  "Look over the lip": [
+   "down",
+   "lean",
+   "back"
+  ],
+  "Corner survey": [
+   "left",
+   "up",
+   "pivot"
+  ],
+  "Brake and bob": [
+   "dip",
+   "rock",
+   "tall"
+  ],
+  "Trace the margin": [
+   "right",
+   "down",
+   "tilt"
+  ]
+ },
+ "proud": {
+  "Bow to the floor": [
+   "tall",
+   "dip",
+   "grin"
+  ],
+  "Winner's shuffle": [
+   "tap",
+   "switch",
+   "tall"
+  ],
+  "Leaf salute": [
+   "leaf",
+   "tall",
+   "nod"
+  ],
+  "Take a curtain call": [
+   "pivot",
+   "lean",
+   "grin"
+  ]
+ },
+ "shy": {
+  "Peek from a tilt": [
+   "back",
+   "tilt",
+   "left"
+  ],
+  "Study the slippers": [
+   "down",
+   "tap",
+   "blink"
+  ],
+  "Hide a smile": [
+   "fold",
+   "smile",
+   "lean"
+  ],
+  "Small acknowledgement": [
+   "slow",
+   "nod",
+   "still"
+  ]
+ },
+ "confused": {
+  "Check the bearings": [
+   "left",
+   "pivot",
+   "right"
+  ],
+  "Count the feet": [
+   "down",
+   "switch",
+   "tilt"
+  ],
+  "Questioning rustle": [
+   "leaf",
+   "tilt",
+   "wait"
+  ],
+  "Pause for directions": [
+   "tilt",
+   "blink",
+   "tilt"
+  ]
+ },
+ "rare": {
+  "Flowerpot waltz": [
+   "tap",
+   "pivot",
+   "switch",
+   "rock",
+   "grin"
+  ],
+  "Midnight understudy": [
+   "fold",
+   "back",
+   "shut",
+   "up"
+  ],
+  "Clockwork shrub": [
+   "nod",
+   "right",
+   "tap",
+   "left",
+   "tall"
+  ],
+  "Silent ovation": [
+   "leaf",
+   "grin",
+   "swish",
+   "dip"
+  ]
+ },
+ "seated": {
+  "Glance both ways": [
+   "tuck",
+   "sit_left",
+   "tuck",
+   "sit_right",
+   "tuck"
+  ],
+  "Leaves in a draught": [
+   "sit_leaf",
+   "tuck",
+   "sit_swish",
+   "sit"
+  ],
+  "Slow sway": [
+   "sit_sway",
+   "tuck",
+   "sit_lean",
+   "tuck"
+  ],
+  "Check the left corner": [
+   "sit_left",
+   "sit_left",
+   "sit_leaf",
+   "tuck"
+  ],
+  "Check the right corner": [
+   "sit_right",
+   "sit_lean",
+   "sit_right",
+   "tuck"
+  ],
+  "Settle the soil": [
+   "sit",
+   "tuck",
+   "sit",
+   "rest"
+  ],
+  "Rustle and rest": [
+   "sit_swish",
+   "sit_leaf",
+   "rest"
+  ],
+  "Lean on nothing": [
+   "sit_lean",
+   "sit_lean",
+   "tuck",
+   "sit_sway",
+   "tuck"
+  ],
+  "Watch the room": [
+   "sit_right",
+   "tuck",
+   "sit_left",
+   "rest"
+  ],
+  "Fidget": [
+   "sit",
+   "sit_sway",
+   "sit",
+   "sit_lean",
+   "tuck"
+  ],
+  "Quiet company": [
+   "rest",
+   "sit_right",
+   "rest"
+  ],
+  "Leaf check": [
+   "sit_leaf",
+   "sit_left",
+   "sit_swish",
+   "sit_right",
+   "tuck"
+  ]
+ },
+ "shake": {
+  "Shake out the leaves": [
+   "swish",
+   "leaf",
+   "swish",
+   "settle"
+  ],
+  "Dust off the rim": [
+   "nod",
+   "leaf",
+   "still"
+  ],
+  "Check all leaves": [
+   "left",
+   "swish",
+   "right",
+   "leaf"
+  ],
+  "Brace and settle": [
+   "dip",
+   "still",
+   "leaf",
+   "settle"
+  ]
+ }
+}

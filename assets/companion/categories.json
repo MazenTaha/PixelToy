@@ -1,0 +1,256 @@
+{
+ "_about": "Per-category dialogue settings. kind: speech | thought | status. cooldown: seconds before the category may speak again. chance: probability of speaking when asked (silence is a valid answer). ambient: unprompted remark that shares the hourly chatter budget. priority/interrupt: may replace a lower-priority bubble.",
+ "_defaults": {
+  "kind": "speech",
+  "cooldown": 60,
+  "chance": 1.0,
+  "ambient": false,
+  "priority": 1,
+  "interrupt": false
+ },
+ "hello": {
+  "cooldown": 300
+ },
+ "morning": {
+  "cooldown": 3600
+ },
+ "afternoon": {
+  "cooldown": 3600
+ },
+ "evening": {
+  "cooldown": 3600
+ },
+ "late": {
+  "kind": "thought",
+  "cooldown": 3600
+ },
+ "welcome": {
+  "cooldown": 300
+ },
+ "welcome_big": {
+  "cooldown": 300
+ },
+ "click": {
+  "cooldown": 20,
+  "chance": 0.65
+ },
+ "repeat": {
+  "cooldown": 10,
+  "chance": 0.85
+ },
+ "dizzy": {
+  "interrupt": true,
+  "priority": 3,
+  "cooldown": 30
+ },
+ "double": {
+  "cooldown": 25,
+  "chance": 0.7
+ },
+ "petted": {
+  "cooldown": 30,
+  "chance": 0.6
+ },
+ "long_pet": {
+  "cooldown": 120,
+  "chance": 0.9
+ },
+ "lift": {
+  "cooldown": 30,
+  "chance": 0.75
+ },
+ "carry": {
+  "cooldown": 40,
+  "chance": 0.75
+ },
+ "throw": {
+  "cooldown": 30,
+  "chance": 0.8
+ },
+ "land": {
+  "cooldown": 45,
+  "chance": 0.5
+ },
+ "ouch": {
+  "cooldown": 30,
+  "chance": 0.8
+ },
+ "walk": {
+  "ambient": true,
+  "cooldown": 480,
+  "chance": 0.6
+ },
+ "run": {
+  "ambient": true,
+  "cooldown": 480,
+  "chance": 0.6
+ },
+ "follow": {
+  "kind": "status",
+  "cooldown": 300
+ },
+ "play": {
+  "cooldown": 30,
+  "chance": 0.8
+ },
+ "win": {
+  "interrupt": true,
+  "priority": 3,
+  "cooldown": 8
+ },
+ "lose": {
+  "interrupt": true,
+  "priority": 3,
+  "cooldown": 8
+ },
+ "curious": {
+  "kind": "thought",
+  "ambient": true,
+  "cooldown": 480,
+  "chance": 0.6
+ },
+ "hey": {
+  "interrupt": true,
+  "priority": 3,
+  "cooldown": 30
+ },
+ "confused": {
+  "cooldown": 10,
+  "chance": 0.85
+ },
+ "happy": {
+  "ambient": true,
+  "cooldown": 480,
+  "chance": 0.6
+ },
+ "excited": {
+  "ambient": true,
+  "cooldown": 480,
+  "chance": 0.6
+ },
+ "sleepy": {
+  "ambient": true,
+  "cooldown": 480,
+  "chance": 0.6
+ },
+ "sleep": {
+  "kind": "thought",
+  "cooldown": 30
+ },
+ "woken": {
+  "interrupt": true,
+  "priority": 3,
+  "cooldown": 30
+ },
+ "stretch": {
+  "ambient": true,
+  "cooldown": 480,
+  "chance": 0.6
+ },
+ "bored": {
+  "kind": "thought",
+  "ambient": true,
+  "cooldown": 480,
+  "chance": 0.6
+ },
+ "relax": {
+  "kind": "thought",
+  "ambient": true,
+  "cooldown": 480,
+  "chance": 0.6
+ },
+ "focus": {
+  "kind": "status",
+  "cooldown": 300
+ },
+ "edge": {
+  "ambient": true,
+  "cooldown": 480,
+  "chance": 0.6
+ },
+ "thought": {
+  "kind": "thought",
+  "ambient": true,
+  "cooldown": 600,
+  "chance": 0.6
+ },
+ "rare": {
+  "kind": "thought",
+  "ambient": true,
+  "cooldown": 1800,
+  "chance": 1.0
+ },
+ "season": {
+  "cooldown": 3600
+ },
+ "birthday": {
+  "cooldown": 3600
+ },
+ "pun": {
+  "kind": "thought",
+  "ambient": true,
+  "cooldown": 600,
+  "chance": 0.6
+ },
+ "milestone": {
+  "cooldown": 600
+ },
+ "music": {
+  "ambient": true,
+  "cooldown": 480,
+  "chance": 0.6
+ },
+ "break": {
+  "kind": "status",
+  "cooldown": 600
+ },
+ "battery_low": {
+  "kind": "status",
+  "cooldown": 600
+ },
+ "plugged": {
+  "kind": "status",
+  "cooldown": 600
+ },
+ "chase": {
+  "cooldown": 30,
+  "chance": 0.8
+ },
+ "caught": {
+  "cooldown": 30,
+  "chance": 0.8
+ },
+ "tired": {
+  "cooldown": 30
+ },
+ "cheer": {
+  "ambient": true,
+  "cooldown": 480,
+  "chance": 0.6
+ },
+ "whee": {
+  "cooldown": 40,
+  "chance": 0.75
+ },
+ "valentine": {
+  "cooldown": 3600
+ },
+ "halloween": {
+  "cooldown": 3600
+ },
+ "winter": {
+  "cooldown": 3600
+ },
+ "year_end": {
+  "cooldown": 3600
+ },
+ "friendship": {
+  "cooldown": 3600
+ },
+ "enough": {
+  "cooldown": 20,
+  "chance": 1.0,
+  "priority": 3,
+  "interrupt": true
+ }
+}

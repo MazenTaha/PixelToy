@@ -116,7 +116,7 @@ class Behaviors:
         """Look at the cursor when it is close; turn toward it; get curious."""
         pet = self.pet
         dx, up, dist = pet.cursor_rel()
-        radius = pet.pers.notice_radius(pet.scale)
+        radius = pet.pers.notice_radius(pet.scale) * (.6+.4*pet.mind.knob("interest"))
         now = pet.now
         target = None
         if self.look_at and now < self.look_at[2]:
@@ -131,6 +131,10 @@ class Behaviors:
                         and self.m.state in (IDLE, SITTING) and not pet.settings.focus_mode):
                     self.m.request(CURIOUS, 6, "cursor approached (curiosity "
                                    f"{pet.pers.p.curiosity:.0f})")
+                    if self.m.state==CURIOUS:
+                        fast = pet.p.cursor_speed>200*pet.scale
+                        pet.mind.feel("surprised" if fast else "curious")
+                        pet.mind.perform("startle" if fast else "approach")
                     return
         elif dist > radius * 1.2:
             self.noticed = False
@@ -278,7 +282,8 @@ class Behaviors:
         if purpose == "leave_ledge" and pet.body.surface is not None:
             target = d["target"]                     # walk past the end of the ledge
         gait = pet.move.gait(pet.pers.speed_factor())
-        speed = gait.run if run else gait.walk
+        tempo = {"excited":1.12,"playful":1.06,"shy":.92,"sleepy":.85}.get(pet.mind.emotion,1.)
+        speed = (gait.run if run else gait.walk)*tempo
         if d.get("hurry"):
             speed *= 1.5
         arrived, wall, direction = pet.move.steer_to(pet.body, target, speed, dt, pet.bounds,
@@ -309,7 +314,9 @@ class Behaviors:
     def arrive(self, purpose):
         pet = self.pet
         d = self.m.data
-        if purpose == "approach":
+        if purpose == "rest_spot":
+            self.chain((SITTING,6,{"dur":8,"why":"favourite corner"}),"found resting spot")
+        elif purpose == "approach":
             pet.facing = 1 if pet.p.cursor[0] > pet.body.x else -1
             if pet.pers.p.affection > 35:
                 pet.hearts(1)
@@ -335,7 +342,7 @@ class Behaviors:
         if data.get("temporary"):
             self.pet.say("chase", important=True, cooldown=30)
         else:
-            self.pet.say("follow", cooldown=120)
+            self.pet.say("follow", important=True, cooldown=120)   # you asked: acknowledge
         if self.pet.seated:
             self.pet.seated = False
             self.play("stand_up")
@@ -473,7 +480,7 @@ class Behaviors:
         pet.gaze = (0, 0)
         self.play("sleep_in")
         if data["why"] in ("tired", "night"):
-            pet.say("sleepy", cooldown=600)
+            pet.say("sleepy", important=True, cooldown=600)   # one drowsy word on the way down
 
     def update_sleeping(self, dt):
         pet = self.pet
@@ -495,6 +502,22 @@ class Behaviors:
             if (pet.pers.p.energy >= 95 and self.m.time_in_state > min_t
                     and not (pet.p.night and why == "night") and pet.activity.level == "active"):
                 self.wake("rested", greet=False)
+
+    def stir(self, reason):
+        """A small disturbance in deep sleep: half-open eyes, then back to sleep.
+        A third disturbance within a minute, or a light sleeper, wakes up properly."""
+        pet = self.pet
+        d = self.m.data
+        now = pet.now
+        d["stirs"] = [t for t in d.get("stirs", ()) if now - t < 60] + [now]
+        deep = (d.get("why") in ("tired", "night", "commanded")
+                and (pet.pers.p.energy < 60 or pet.p.night))
+        if len(d["stirs"]) >= 3 or not deep:
+            return False
+        if pet.anim.name in ("sleep", "stir"):
+            self.play("stir", force=True)
+        pet.bus.publish("stirred", now, reason=reason)
+        return True
 
     def exit_sleeping(self, to):
         self.pet.particles.clear("z_big", "z_small")
@@ -549,7 +572,7 @@ class Behaviors:
         pet.pers.apply("greeted")
         aff = pet.pers.p.affection
         big = aff > 55 and pet.pers.p.happiness > 55
-        pet.say("welcome_big" if big else "welcome", important=True, cooldown=300)
+        pet.say("welcome_big" if big or how=="long" else "welcome", important=True, cooldown=300)
         pet.facing = 1 if pet.p.cursor[0] > pet.body.x else -1
         if big:
             self.m.complete("greeting")
@@ -596,6 +619,9 @@ class Behaviors:
         if pet.now - self.last_stroke > 0.45:
             pet.pers.apply("petted", scale=0.5)
             pet.counters["pets"] += 1
+            if pet.counters["pets"] in (10,50,100,250,500):
+                pet.mind.feel("affectionate")
+                pet.say("milestone",important=True)
             if pet.rng.random() < 0.4 + pet.pers.p.affection / 200:
                 pet.hearts(1)
         self.last_stroke = pet.now
@@ -656,6 +682,13 @@ class Behaviors:
             self.pend = [th, om]
         if abs(nx - pet.body.x) > 2:
             pet.facing = 1 if nx > pet.body.x else -1
+        if pet.mind.lift_origin:
+            distance = math.dist((nx,ny),pet.mind.lift_origin)
+            speed = math.hypot(*self.drag_v)/pet.scale
+            if distance>80*pet.scale and not self.m.data.get("travelled"):
+                self.m.data["travelled"]=True
+                pet.mind.feel("surprised" if speed>150 else "curious")
+                pet.say("whee" if speed>150 else "carry",important=True,cooldown=12)
         pet.body.x, pet.body.y = nx, ny
         th = self.pend[0] * pet.facing           # in art space
         pet.dyn_fx = {"lift": 3, "legs": max(-2, min(2, round(th * 3))),
@@ -769,21 +802,25 @@ class Behaviors:
         then = self.m.data.get("then")
         impact, height = landing.impact, landing.height
         pet.bus.publish("landed", pet.now, impact=round(impact), height=round(height))
-        if impact > 520 or height > 260:
+        # art pixels: 200 is about three-quarters of a 1080p screen at 4x
+        if impact > 480 or height > 200:
             pet.dust(4, 1.4)
             S = pet.scale
             for i in range(3):
                 pet.spawn("star", pet.body.x + (i - 1) * 7 * S, pet.body.y - pet.body_h,
                           vx=(i - 1) * 10 * S, vy=-20 * S, g=60 * S, life=0.8)
             pet.pers.apply("hard_landing")
-            self.m.force(RECOVERING, 2, f"hard landing ({impact:.0f})", dizzy=True, then=then)
+            self.m.force(RECOVERING, 2, f"hard landing ({impact:.0f})", dizzy=True, then=then,
+                         impact=impact, height=height)
         elif impact > 300:
             pet.dust(3, 1.0)
-            self.m.force(RECOVERING, 2, f"wobbly landing ({impact:.0f})", then=then)
+            self.m.force(RECOVERING, 2, f"wobbly landing ({impact:.0f})", then=then,
+                         impact=impact, height=height)
         else:
             if impact > 120:
                 pet.dust(2, 0.8)
-            self.m.force(LANDING, 2, f"landed ({impact:.0f})", then=then)
+            self.m.force(LANDING, 2, f"landed ({impact:.0f})", then=then,
+                         impact=impact, height=height)
 
     def enter_landing(self, data):
         self.play("land", force=True,
@@ -819,6 +856,14 @@ class Behaviors:
         else:
             pet.seated = True
             self.play("sit_down", on_complete=lambda: self.play("focus"))
+
+    def enter_activity(self, data):
+        self.pet.seated = False
+        self.play("play", force=True)
+
+    def update_activity(self, dt):
+        if not self.pet.games.key:
+            self.m.complete("game ended")
 
     def update_focus(self, dt):
         pet = self.pet
@@ -872,7 +917,7 @@ class Behaviors:
         sleeping = st == SLEEPING
         if name == "user_returned":
             if sleeping:
-                self.wake("you came back", greet=data.get("away", 0) >= pet.activity.sleep_after * 0.9)
+                self.wake("you came back", greet=("long" if data.get("away",0)>=1800 else data.get("away", 0) >= pet.activity.sleep_after * 0.9))
             elif st == SITTING and self.m.data.get("why") == "user_idle":
                 pet.say("hello", cooldown=120)
                 self.m.complete("you came back")
@@ -892,7 +937,8 @@ class Behaviors:
             if not near or over_body or pet.settings.focus_mode:
                 return                      # rubbing over the body is petting, not a wiggle
             if sleeping:
-                self.wake("mouse wiggled nearby", layer=3, startled=True)
+                if not self.stir("mouse wiggled nearby"):
+                    self.wake("mouse wiggled nearby", layer=3, startled=True)
             elif (pet.pers.playfulness() > 0.45 and pet.pers.p.energy > 40
                   and st not in (FOLLOWING,) and pet.cursor_on_my_monitor()):
                 pet.mark("exclaim")
@@ -940,18 +986,13 @@ class Behaviors:
         p = pet.p
         if st not in (IDLE, SITTING, OBSERVING, WALKING) or pet.settings.focus_mode:
             return
-        today = time.strftime("%Y-%m-%d")
-        if 5 <= p.hour < 12 and pet.greeted_day != today and p.idle < 5:
-            pet.greeted_day = today
-            if pet.say("morning", important=True):
-                self.m.request(HAPPY, 5, "good morning", hearts=2)
-                return
+        # Calendar greetings are selected once per local date by Companion.
         if (pet.settings.break_reminders and p.active_streak > 50 * 60
                 and pet.now - self.last_break > 50 * 60 and not p.typing and p.typing_quiet > 3):
             self.last_break = pet.now
             pet.say("break", important=True, cooldown=0, seconds=4.0)
             self.m.request(STRETCHING, 5, "break reminder after 50 min of work")
             return
-        if p.night and pet.now - self.last_late > 90 * 60 and not p.typing:
+        if pet.settings.time_behaviors and p.night and pet.now - self.last_late > 90 * 60 and not p.typing:
             self.last_late = pet.now
             pet.say("late", important=True, cooldown=0)

@@ -71,6 +71,9 @@ _defs = [
     # waking up: the fall-asleep frames in reverse, then a blink (6)
     AnimDef("wake", (F("sleep_5", .25), F("sleep_4", .2), F("sleep_3", .18), F("sleep_2", .18),
                      F("sleep_1", .3), F("blink_2", .18)), "once", interruptible=False),
+    # stirring in its sleep (5): eyes half open, then drift off again
+    AnimDef("stir", (F("sleep_4", .2), F("sleep_3", .25), F("sleep_2", .9), F("sleep_3", .4),
+                     F("sleep_4", .5)), "once", next="sleep"),
     # looking left and right (6): eyes glance, body stays
     AnimDef("look_around", (F("idle_0", .45, face_x=-1), F("idle_1", .4, face_x=-1),
                             F("idle_2", .2), F("idle_3", .45, face_x=1), F("idle_4", .4, face_x=1),
