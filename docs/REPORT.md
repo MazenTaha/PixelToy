@@ -38,7 +38,7 @@ Added on top of 2.0 without replacing it: the behaviour engine, physics and anim
 | Routines (multi-step pose sequences) | 120 in 28 groups, built from 37 poses |
 | Situations that pick a routine | 27 |
 | Behaviour states | 24 (the 23 above plus `activity` for games) |
-| Dialogue lines | 644 unique, in 58 categories: 45 speech, 8 thought, 5 status |
+| Dialogue lines | 457 unique (trimmed from 644), in 58 categories: 45 speech, 8 thought, 5 status |
 | Wordless emotion bubbles | ♥ ? ! ?! … |
 | Emotions | 14 |
 | Mini-games | 9 |

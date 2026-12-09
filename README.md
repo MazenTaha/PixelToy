@@ -34,6 +34,14 @@ powershell -ExecutionPolicy Bypass -File tools\build.ps1
 
 This writes `dist\PixelToy.exe`, about 17 MB, with the sprites and icon bundled inside. Copy the exe anywhere. It keeps its settings in `%APPDATA%\PixelToy`, not next to itself.
 
+## Install as an app
+
+```powershell
+powershell -ExecutionPolicy Bypass -File tools\install.ps1 -Rebuild
+```
+
+This builds the exe, copies it to `%LOCALAPPDATA%\Programs\Soso\Soso.exe`, adds **Soso** to the Start menu and the desktop, and opens it. Add `-NoDesktop` to skip the desktop shortcut, or run with `-Uninstall` to remove it all. No admin rights are needed.
+
 ## Run the tests
 
 ```powershell
@@ -57,7 +65,7 @@ The tests run headless against a simulated desktop and clock, so they don't open
 - **Knows the time of day:** a good morning, sleepier at night, and an optional break reminder after long work sessions.
 - **Has moods.** 14 emotions (calm, happy, excited, curious, playful, affectionate, relaxed, sleepy, surprised, confused, mildly annoyed, bored, proud, shy) rise and fade with what happens, and change its pace and the little routines it picks.
 - **Fidgets with variety.** 120 short pose routines in 28 groups (glances, leaf rustles, stretches, seated sways…). It never repeats the last one, prefers ones it hasn't done lately, and only picks ones that fit its posture.
-- **Talks, but not much, in Egyptian Arabic.** Soso is a shy, funny little plant girl. She has 644 lines in 58 categories, in speech, thought and status bubbles, plus wordless ones (♥, ?, !, …). A line comes back only after the rest of its category has been used. Unprompted remarks are capped at a few an hour, and silence is often the answer. She doesn't talk while you type, in focus mode, or during fullscreen apps.
+- **Talks, but not much, in Egyptian Arabic.** Soso is a shy, funny little plant girl. She has 457 lines in 58 categories, in speech, thought and status bubbles, plus wordless ones (♥, ?, !, …). A line comes back only after the rest of its category has been used. Unprompted remarks are capped at a few an hour, and silence is often the answer. She doesn't talk while you type, in focus mode, or during fullscreen apps.
 - **Remembers you, locally.** Which interactions and games you use, the hours you're around, and which lines and routines it showed recently, so it adapts and doesn't repeat itself across restarts. Turn off *Learn interaction preferences* to stop this, or use *Clear learned preferences*.
 - **Notices the calendar:** a once-a-day greeting, your birthday (if you set it), New Year, a few holidays, and rounds of days together (7, 30, 100, 365…). Dates live in `assets/companion/calendar.json`.
 

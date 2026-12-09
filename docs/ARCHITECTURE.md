@@ -191,7 +191,7 @@ Positions are in physical screen pixels. Speeds and gravity are given in art pix
 
 | File | Holds |
 |---|---|
-| `dialogue.json` | 644 lines in 58 categories, in Egyptian Arabic; Soso speaks of herself in the feminine. A line is a string, or an object that overrides any `Line` field: `states`, `emotions`, `hours`, `energy`, `affection`, `interactions`, `weight`, `rarity`, `cooldown`, `duration`, `priority`, `interrupt` |
+| `dialogue.json` | 457 lines in 58 categories, in Egyptian Arabic; Soso speaks of herself in the feminine. A line is a string, or an object that overrides any `Line` field: `states`, `emotions`, `hours`, `energy`, `affection`, `interactions`, `weight`, `rarity`, `cooldown`, `duration`, `priority`, `interrupt` |
 | `categories.json` | Per category: bubble `kind` (speech, thought, status), `cooldown`, `chance` of speaking at all, `ambient` (shares the hourly chatter budget), `priority`, `interrupt` |
 | `sequences.json` | 120 routines in 28 groups. A routine is a list of pose names from `POSES` in `companion.py`, or a branch step (`rest_if_tired`, `look_at_cursor`) |
 | `pools.json` | For each situation (27 of them: idle, hover, long_pet, greet, landing shake…), which routine groups may answer and with what weight |
