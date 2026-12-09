@@ -326,6 +326,9 @@ class App:
         fullscreen = getattr(self, "_fullscreen", False) and self.settings.fullscreen != "ignore"
         if self.hidden:
             self.tick_ms = HIDDEN_MS
+            if now - self.t_save > 60:            # keep saving while hidden
+                self.t_save = now
+                self.save_state()
             return
         if self.settings.always_on_top and now - self.t_top > 1.5:
             self.t_top = now

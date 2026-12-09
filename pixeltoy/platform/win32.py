@@ -14,6 +14,8 @@ except OSError:  # pragma: no cover
     shcore = None
 
 GWL_EXSTYLE = -20
+GWL_STYLE = -16
+WS_CAPTION = 0x00C00000          # title bar (border + dialog frame)
 WS_EX_TOOLWINDOW = 0x00000080
 WS_EX_APPWINDOW = 0x00040000
 WS_EX_NOACTIVATE = 0x08000000
@@ -286,6 +288,11 @@ def foreground_is_fullscreen(mon_rect):
     # A maximised window covers the whole monitor when the taskbar auto-hides;
     # that is normal work, not a game or video.
     if user32.IsZoomed(hwnd):
+        return False
+    # Some apps (the Claude desktop app, for one) size themselves to fill the
+    # screen without being "zoomed". Real fullscreen video, games and slideshows
+    # drop the title bar, so a window that still has one is normal work.
+    if _GetWindowLong(hwnd, GWL_STYLE) & WS_CAPTION == WS_CAPTION:
         return False
     r = RECT()
     user32.GetWindowRect(hwnd, ctypes.byref(r))
