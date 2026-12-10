@@ -23,7 +23,8 @@ ENERGY_RATES = {
     "sleep": +0.45,
     "rest": +0.06,        # sitting, observing, focus
     "idle": -0.01,
-    "walk": -0.05,
+    "walk": -0.08,        # she walks most of the time: ~15 min from full to tired
+    "climb": -0.3,
     "run": -0.22,
     "play": -0.18,
     "dance": -0.15,

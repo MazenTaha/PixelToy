@@ -10,7 +10,8 @@
    limited to a tiny jitter between near-equal options.
 """
 from ..physics import collision
-from .states import (AIRBORNE, CURIOUS, DANCING, FALLING, FOCUS, FOLLOWING, HELD, IDLE,
+from .behaviors import TIRED
+from .states import (AIRBORNE, CLIMBING, CURIOUS, DANCING, FALLING, FOCUS, FOLLOWING, HELD, IDLE,
                      LANDING, OBSERVING, PLAYING, RECOVERING, RUNNING, SITTING, SLEEPING,
                      STRETCHING, WAKING, WALKING)
 
@@ -32,6 +33,8 @@ class DecisionMaker:
         st = pet.machine.state
         p = pet.p
         s = pet.settings
+        if st == CLIMBING and not pet.machine.finished:
+            return None                   # on the rope: she finishes the climb first
         if not pet.body.grounded and st not in AIRBORNE and st not in HELD:
             return FALLING, 2, "nothing underfoot", {}
         if st in AIRBORNE or st in HELD or st in (LANDING, RECOVERING, WAKING):
@@ -99,7 +102,7 @@ class DecisionMaker:
         choice, score, why, data = self.choose()
         state, layer = data.pop("_state"), 6
         pet.reason_detail = f"{choice} scored {score:.2f}: {why}"
-        self.recent = (self.recent + [choice])[-4:]
+        self.recent = (self.recent + [choice])[-6:]
         if state == "jump":
             m.complete("chose to hop")
             pet.behaviors.jump(data["height"], data["vx"], layer=6, reason=f"chose {choice}")
@@ -125,12 +128,13 @@ class DecisionMaker:
         still_t = pet.now - pet.behaviors.last_active
         b = pet.body
 
-        yield ("rest", 0.25 + 0.15 * prof["rest"], "baseline calm", {"_state": IDLE})
-        yield ("look_around", 0.12 + pp.curiosity / 300, f"curiosity {pp.curiosity:.0f}",
+        tired = pp.energy <= TIRED
+        yield ("rest", 0.15 + 0.1 * prof["rest"], "baseline calm", {"_state": IDLE})
+        yield ("look_around", 0.08 + pp.curiosity / 400, f"curiosity {pp.curiosity:.0f}",
                {"_state": IDLE, "look_around": True, "dur": 2.6})
-        yield ("sit", 0.1 + 0.7 * sleepy, f"sleepiness {sleepy:.2f}", {"_state": SITTING})
-        if on_floor and sleepy > 0.55:
-            yield ("nap", 0.2 + sleepy * 0.9 + (0.3 if night else 0.0),
+        yield ("sit", 0.1 + 0.5 * sleepy, f"sleepiness {sleepy:.2f}", {"_state": SITTING})
+        if on_floor and (tired or sleepy > 0.55):
+            yield ("nap", (1.2 if tired else 0.2 + sleepy * 0.9) + (0.3 if night else 0.0),
                    f"energy {pp.energy:.0f}{', night' if night else ''}",
                    {"_state": SITTING, "dur": 1.5, "then_sleep": True,
                     "sleep_why": "night" if night else "tired"})
@@ -140,10 +144,17 @@ class DecisionMaker:
             if max(visits)>=3 and abs(tx-b.x)>40*S:
                 yield ("rest_spot",.42+sleepy/2,"familiar resting place",
                        {"_state":WALKING,"purpose":"rest_spot","target":tx})
-        if pp.energy > 20:
-            wander = 0.15 * act + pp.curiosity / 400 + min(0.3, still_t / 60)
-            tx = self._wander_target(80, 380)
-            yield ("wander", wander, f"curiosity {pp.curiosity:.0f}, still for {still_t:.0f}s",
+        if not tired:
+            # walking is what she does: other things only win now and then,
+            # as each walk in a row makes the next one a little less likely
+            streak = 0
+            for name in reversed(self.recent):
+                if name != "wander":
+                    break
+                streak += 1
+            wander = 0.75 + 0.05 * act + min(0.2, still_t / 30) - 0.09 * streak
+            tx = self._wander_target(150, 700)
+            yield ("wander", wander, f"walking is her thing ({streak} walks in a row)",
                    {"_state": WALKING, "target": tx, "purpose": "wander"})
         if pp.energy > 60 and not p.typing:
             zoom = (pp.energy - 60) / 80 * act + max(0, pp.happiness - 70) / 200
@@ -184,6 +195,14 @@ class DecisionMaker:
                        {"_state": WALKING, "purpose": "leave_ledge",
                         "target": (b.surface.x0 - 40 * S if b.x - b.surface.x0 < b.surface.x1 - b.x
                                    else b.surface.x1 + 40 * S)})
+        # the corner rope: walk to the nearer corner, kick a hook up, climb
+        if (pet.settings.rope_climb and on_floor and pp.energy > 45 and not p.typing
+                and pet.now > self.cool.get("rope", 0)
+                and b.y - pet.bounds[1] > pet.body_h * 4):
+            tx, side = self.rope_corner()
+            yield ("rope_climb", 0.3 + pp.curiosity / 300 + 0.2 * pet.pers.excitement(),
+                   f"curiosity {pp.curiosity:.0f}: what's up in that corner?",
+                   {"_state": WALKING, "purpose": "rope", "target": tx, "side": side})
         if pet.machine.time_in_state > 15 and pet.machine.state == SITTING:
             yield ("stretch", 0.4, "sat for a while", {"_state": STRETCHING})
 
@@ -191,11 +210,13 @@ class DecisionMaker:
         pet = self.pet
         scored = []
         for name, score, why, data in self.options():
-            score += pet.mind.score(name) - .035*self.recent.count(name)
-            if name in self.recent[-1:]:
-                score -= 0.25                      # don't repeat the same thing
-            elif name in self.recent:
-                score -= 0.1
+            score += pet.mind.score(name)
+            if name != "wander":                   # walking has its own streak rule
+                score -= .035*self.recent.count(name)
+                if name in self.recent[-1:]:
+                    score -= 0.25                  # don't repeat the same thing
+                elif name in self.recent:
+                    score -= 0.1
             score += pet.rng.uniform(-0.04, 0.04)  # subtle natural variation only
             scored.append((score, name, why, data))
         scored.sort(key=lambda t: t[0], reverse=True)
@@ -203,9 +224,19 @@ class DecisionMaker:
         score, name, why, data = scored[0]
         if name == "approach":
             self.cool["approach"] = pet.now + 180
+        elif name == "rope_climb":
+            self.cool["rope"] = pet.now + 60      # the climb itself sets the long cooldown
         return name, score, why, data
 
     # -------------------------------------------------------------- helpers
+    def rope_corner(self):
+        """(x to walk to, side) of the nearer bottom corner of this screen."""
+        pet = self.pet
+        x0, _, x1, _ = pet.bounds
+        side = -1 if pet.body.x - x0 < x1 - pet.body.x else 1
+        inset = pet.half_w + 3 * pet.scale
+        return (x0 + inset if side < 0 else x1 - inset), side
+
     def _wander_target(self, lo, hi):
         pet = self.pet
         S = pet.scale

@@ -252,5 +252,17 @@
   "chance": 1.0,
   "priority": 3,
   "interrupt": true
+ },
+ "rope_throw": {
+  "cooldown": 120,
+  "chance": 0.8
+ },
+ "rope_miss": {
+  "interrupt": true,
+  "priority": 3,
+  "cooldown": 60
+ },
+ "rope_top": {
+  "cooldown": 120
  }
 }

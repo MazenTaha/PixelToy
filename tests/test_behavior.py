@@ -284,10 +284,99 @@ class DecisionTests(Base):
     def test_does_not_repeat_the_same_choice_forever(self):
         h = self.make(seed=5)
         picks = []
-        for _ in range(12):
+        for _ in range(14):
             picks.append(h.pet.decider.choose()[0])
-            h.pet.decider.recent = (h.pet.decider.recent + [picks[-1]])[-4:]
+            h.pet.decider.recent = (h.pet.decider.recent + [picks[-1]])[-6:]
         self.assertGreater(len(set(picks)), 2)
+        # walking is what she mostly does
+        self.assertGreater(picks.count("wander"), len(picks) / 2)
+
+
+class WalkingAndRopeTests(Base):
+    def keep_active(self, h):
+        h.idle = 0.0                           # the user is at the computer
+
+    def test_walks_most_of_the_time_and_naps_when_tired(self):
+        from pixeltoy.personality.attributes import Personality
+        h = self.make(personality=Personality(energy=34.0), rope_climb=False)
+        start = h.pet.pers.p.energy
+        walked = 0.0
+        for _ in range(int(400 * 30)):
+            h.step(1 / 30)
+            self.keep_active(h)
+            walked += (1 / 30) if h.state == S.WALKING else 0.0
+            if h.state == S.SLEEPING:
+                break
+        self.assertEqual(h.state, S.SLEEPING)
+        self.assertEqual(h.pet.machine.data.get("why"), "tired")
+        self.assertLess(h.pet.pers.p.energy, start)
+        self.assertGreater(walked, 60)          # it got tired by walking
+
+    def climb(self, h, side=-1):
+        S_ = h.pet.scale
+        x0, _, x1, _ = h.pet.bounds
+        tx = x0 + h.pet.half_w + 3 * S_ if side < 0 else x1 - h.pet.half_w - 3 * S_
+        h.pet.machine.request(S.WALKING, 3, "test: to the corner", purpose="rope",
+                              target=tx, side=side)
+        seen = {"phases": set(), "top": 1e9, "rope": set()}
+
+        def check(h):
+            if h.state == S.CLIMBING:
+                seen["phases"].add(h.pet.machine.data["phase"])
+            seen["top"] = min(seen["top"], h.pet.body.y)
+            seen["rope"].add(h.pet.rope.phase)
+            if h.state == S.LANDING and "land_x" not in seen:
+                seen["land_x"] = h.pet.body.x
+            self.keep_active(h)
+        return seen, check
+
+    def test_walks_to_a_corner_kicks_the_rope_up_and_climbs(self):
+        import pixeltoy.core.behaviors as B
+        h = self.make(seed=3)
+        old, B.ROPE_MISS = B.ROPE_MISS, 0.0
+        try:
+            seen, check = self.climb(h, side=-1)
+            h.run(60, dt=1 / 30, check=check)
+        finally:
+            B.ROPE_MISS = old
+        self.assertTrue({"aim", "kick", "watch", "climb", "top", "slide"} <= seen["phases"])
+        self.assertTrue({"flying", "hooked", "dropping"} <= seen["rope"])
+        top = h.pet.bounds[1] + h.pet.body_h + 8 * h.pet.scale
+        self.assertLessEqual(seen["top"], top + 1)            # reached the top corner
+        self.assertTrue(h.pet.body.grounded)                  # and slid back down
+        self.assertTrue(h.pet.on_floor)
+        self.assertLess(seen["land_x"], h.pet.bounds[0] + 3 * h.pet.half_w)   # in the corner
+        self.assertFalse(h.pet.rope.active)                   # the rope is gone again
+        self.assertNotEqual(h.state, S.CLIMBING)
+
+    def test_a_missed_throw_is_tried_again(self):
+        import pixeltoy.core.behaviors as B
+        h = self.make(seed=4)
+        old, B.ROPE_MISS = B.ROPE_MISS, 1.0
+        try:
+            seen, check = self.climb(h, side=1)
+            tries = []
+            h.run(60, dt=1 / 30, check=lambda h: (check(h), tries.append(
+                h.pet.machine.data.get("tries", 0) if h.state == S.CLIMBING else 0)))
+        finally:
+            B.ROPE_MISS = old
+        self.assertIn("fallen", seen["rope"])
+        self.assertEqual(max(tries), 2)
+        self.assertIn("top", seen["phases"])
+
+    def test_picked_up_off_the_rope_drops_it(self):
+        h = self.make(seed=3)
+        seen, check = self.climb(h, side=-1)
+        self.assertTrue(self.run_until(
+            h, lambda h: (check(h), h.state == S.CLIMBING
+                          and h.pet.machine.data["phase"] == "climb"
+                          and h.pet.machine.time_in_state > 4)[1], 60))
+        h.cursor = (h.pet.body.x, h.pet.body.y - 10)
+        h.step(gestures=[G("hold")])
+        self.assertEqual(h.state, S.PICKED_UP)
+        self.assertEqual(h.pet.rope.phase, "dropping")
+        h.step(gestures=[G("release")])
+        self.assertTrue(self.run_until(h, lambda h: h.pet.body.grounded and not h.pet.rope.active, 10))
 
 
 if __name__ == "__main__":

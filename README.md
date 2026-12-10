@@ -57,7 +57,9 @@ The tests run headless against a simulated desktop and clock, so they don't open
 ## What it does on its own
 
 - **Lives on the bottom edge** of the work area (above the taskbar). It can optionally walk on top of your windows (setting *Walk on window tops*).
-- **Chooses what to do** from its mood and the situation: rest, look around, wander, sit, nap, hop, play, stretch, or come over to say hi. Every choice is scored and the reason is logged, so it is never a coin flip. Small randomness only varies timing and picks between near-equal options.
+- **Walks almost all the time.** Walking is her default. Every few walks she does something else (a run, a hop, play, a look around, a rope climb), then she walks again. Each choice is scored and the reason is logged, so it is never a coin flip. Small randomness only varies timing and picks between near-equal options.
+- **Gets tired from walking.** Walking costs energy: from full, she is tired after about 15 minutes. Below 25 energy she stops, sits down and falls asleep. She wakes up rested once her energy is back above 95, after a few minutes.
+- **Climbs a rope.** Every few minutes, when she has energy, she walks to the nearer bottom corner of the screen. She kicks a grappling hook up to the top corner (she has no arms, so she uses a foot) and climbs it with alternating feet. She hangs at the top to enjoy the view, then slides back down, and the rope drops and disappears. Sometimes the first kick falls short, and she tries again, a little embarrassed. Turn this off with *Climb a rope in the corners*, or start it from the menu.
 - **Follows your activity.** It sits down after 2 minutes without input and falls asleep after 5 minutes (both configurable). When you come back, it wakes up, stretches and greets you.
 - **Keeps you company quietly** while you type: it watches instead of running around, and doesn't talk. It only knows *that* input happened, never which key.
 - **Dances** when sound is playing (it reads the speaker's volume level only), if *Dance to music* is on.
@@ -65,7 +67,7 @@ The tests run headless against a simulated desktop and clock, so they don't open
 - **Knows the time of day:** a good morning, sleepier at night, and an optional break reminder after long work sessions.
 - **Has moods.** 14 emotions (calm, happy, excited, curious, playful, affectionate, relaxed, sleepy, surprised, confused, mildly annoyed, bored, proud, shy) rise and fade with what happens, and change its pace and the little routines it picks.
 - **Fidgets with variety.** 120 short pose routines in 28 groups (glances, leaf rustles, stretches, seated sways…). It never repeats the last one, prefers ones it hasn't done lately, and only picks ones that fit its posture.
-- **Talks, but not much, in Egyptian Arabic.** Soso is a shy, funny little plant girl. She has 457 lines in 58 categories, in speech, thought and status bubbles, plus wordless ones (♥, ?, !, …). A line comes back only after the rest of its category has been used. Unprompted remarks are capped at a few an hour, and silence is often the answer. She doesn't talk while you type, in focus mode, or during fullscreen apps.
+- **Talks, but not much, in Egyptian Arabic.** Soso is a shy, funny little plant girl. She has 477 lines in 61 categories, in speech, thought and status bubbles, plus wordless ones (♥, ?, !, …). A line comes back only after the rest of its category has been used. Unprompted remarks are capped at a few an hour, and silence is often the answer. She doesn't talk while you type, in focus mode, or during fullscreen apps.
 - **Remembers you, locally.** Which interactions and games you use, the hours you're around, and which lines and routines it showed recently, so it adapts and doesn't repeat itself across restarts. Turn off *Learn interaction preferences* to stop this, or use *Clear learned preferences*.
 - **Notices the calendar:** a once-a-day greeting, your birthday (if you set it), New Year, a few holidays, and rounds of days together (7, 30, 100, 365…). Dates live in `assets/companion/calendar.json`.
 
@@ -102,6 +104,7 @@ Right-click Soso, or click the tray icon (double-click the tray icon for Pet sta
 - Follow me / Stop following
 - Activities… (nine mini-games: cursor chase, tag, follow the cursor, hide and seek, reaction time, jump challenge, foot tapping, obstacle jump, leaf memory) / End activity
 - Let's play
+- Climb the rope
 - Sit down
 - Go to sleep / Wake up
 - Focus mode (it sits quietly, doesn't wander or talk, and only glances at the cursor)
@@ -134,6 +137,7 @@ Everything applies immediately and is saved to `%APPDATA%\PixelToy\settings.json
 | Always on top | on | |
 | During fullscreen apps | hide | hide, quiet, ignore |
 | Walk on window tops | off | |
+| Climb a rope in the corners | on | |
 | Preferred monitor | −1 = automatic | a monitor number; falls back if it is unplugged |
 | Start with Windows | off | Adds itself to your user's Run key |
 | Developer debug overlay | off | |
@@ -156,7 +160,7 @@ Buttons reset its personality, clear what it learned, or reset all settings, eac
 
 Soso has four values from 0 to 100: **happiness**, **energy**, **affection** and **curiosity**. They are saved between runs.
 
-- Energy goes down with activity and comes back with rest and sleep.
+- Energy goes down with activity, mostly walking (climbing and running cost more). It comes back with rest and sleep.
 - Happiness and curiosity drift back toward a friendly baseline.
 - Affection grows when you pet and play with it, and never decays.
 - Being away is never punished: it is rested and happy to see you when you return.

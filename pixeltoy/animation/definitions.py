@@ -124,6 +124,13 @@ _defs = [
     # quiet company while you work / focus mode
     AnimDef("observe", (F("sit_3", 2.4), F("sit_2", .5), F("sit_3", 3.0), F("sit_2", .5))),
     AnimDef("focus", (F("sit_3", 3.5), F("sit_2", .9))),
+    # rope: kicks the hook up with a foot (she has no arms), watches it fly,
+    # climbs with alternating feet (each push moves her up), hangs at the top
+    AnimDef("kick", (F("play_5", .1), F("play_2", .1), F("play_3", .22), F("play_4", .12)),
+            "once", next="gaze_up"),
+    AnimDef("gaze_up", (F("idle_1", .5, face_y=-1), F("idle_2", .5, face_y=-1))),
+    AnimDef("climb", (F("play_3", .2), F("jump_1", .14, squash=-1),
+                      F("play_3", .2, flip=True), F("jump_1", .14, flip=True, squash=-1))),
     # music
     AnimDef("dance", (F("play_6", .22, leaf=-2), F("play_7", .22, leaf=2), F("play_6", .22, leaf=-1),
                       F("play_7", .22, leaf=1))),

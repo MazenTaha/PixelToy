@@ -70,6 +70,7 @@ SCHEMA = {
     "fullscreen": Field(str, "hide", choices=("hide", "quiet", "ignore"),
                         label="During fullscreen apps"),
     "walk_on_windows": Field(bool, False, label="Walk on window tops"),
+    "rope_climb": Field(bool, True, label="Climb a rope in the corners"),
     "monitor": Field(int, -1, -1, 15, label="Preferred monitor (-1 = automatic)"),
     "start_with_windows": Field(bool, False, label="Start with Windows"),
     "companion_preset": Field(str, "balanced", choices=("quiet","balanced","playful","custom")),

@@ -22,7 +22,8 @@ from .perception import Perception
 from .dialogue import Dialogue
 from .companion import Companion
 from .games import Games
-from .states import AIRBORNE, HELD, SPECS, FALLING, SLEEPING
+from .rope import Rope
+from .states import AIRBORNE, CLIMBING, HELD, SPECS, FALLING, SLEEPING
 
 
 def auto_scale(dpi):
@@ -47,6 +48,7 @@ class Pet:
         self.speech = Dialogue(self.rng)
         self.mind = Companion(self)
         self.games = Games(self)
+        self.rope = Rope()
         self.activity = ActivityMonitor()
         self.p = Perception(now=now)
         self.facing = self.rng.choice((-1, 1))
@@ -245,6 +247,7 @@ class Pet:
         self.pers.tick(dt, SPECS[st].activity, night=p.night and self.settings.time_behaviors)
         self.frame = self.anim.update(dt)
         self.particles.update(dt)
+        self.rope.update(dt)
         self.speech.update(now)
         if st not in HELD:
             self.ensure_on_screen()
@@ -269,7 +272,7 @@ class Pet:
         """Something is moving: render at full rate."""
         st = self.machine.state
         return (abs(self.body.vx) > 1 or st in AIRBORNE or st in HELD or self.particles.active
-                or self.speech.text is not None)
+                or self.speech.text is not None or st == CLIMBING or self.rope.active)
 
     def debug_info(self):
         m = self.machine

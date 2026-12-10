@@ -43,6 +43,7 @@ Everything in `core/`, `physics/`, `animation/` (except loading PNGs), `personal
 | `core/pet.py` | The pet itself: owns body, machine, animation, personality, particles and speech; monitor handling |
 | `core/companion.py` | `Companion` (`pet.mind`): emotions, preset knobs, local memory, the routine library and its pose overlays, reactions to state changes, landings and the calendar |
 | `core/dialogue.py` | `Dialogue` (`pet.speech`): the line library, cooldowns, hourly budget, eligibility, silence, history-aware weighted choice |
+| `core/rope.py` | `Rope` (`pet.rope`): the grappling hook's flight on its own gravity, a short throw falling back, hooking at the top, dropping and lying coiled before it disappears |
 | `core/games.py` | The nine menu mini-games, run inside the `activity` state |
 | `core/events.py` | A small event bus with history, used for the debug overlay and tests |
 | `interaction/` | Gesture recognition, and mapping gestures and menu commands to state requests |
@@ -58,7 +59,7 @@ Everything in `core/`, `physics/`, `animation/` (except loading PNGs), `personal
 | `personality/attributes.py` | Happiness, energy, affection, curiosity; event effects; profiles |
 | `persistence/` | Settings schema and validation, character state, atomic JSON store |
 | `platform/` | Win32 window styles, monitor enumeration, single instance, tray icon, Run-key startup |
-| `ui/` | Pet window, pixel menu, settings, status, debug overlay, speech bubble |
+| `ui/` | Pet window, rope window, pixel menu, settings, status, debug overlay, speech bubble |
 
 ## Priority layers
 
@@ -110,6 +111,9 @@ Requests at layer 3 or above also respect the target state's **cooldown**. A ref
 | stretching | stretch | 5 | yes | 4 | - | |
 | focus | focus | 4 | yes | ∞ | - | |
 | dancing | dance | 5 | yes | 300 | - | |
+| climbing | look_up | 6 | no | 90 | - | |
+
+**Climbing** runs in phases: aim, kick, watch the hook, climb, hang at the top, slide down. It is off the ground from the climb on, so `demand()` leaves it alone until it ends. Only being picked up (layer 2) can interrupt it. Leaving the state drops the rope. The rope is drawn by `ui/rope_window.py`, a click-through strip along the screen edge that sits just under the pet window. It builds the rope once per throw and then only moves the hook and a cover over the rope above it.
 
 The layer column is the default. A request can name another layer: sitting is requested at 3 from the menu, 5 when you go idle and 6 when chosen.
 
@@ -132,9 +136,10 @@ Common paths:
 - you're typing → observing;
 - music → dancing.
 
-Otherwise, when a state finishes, `choose()` scores every option from `options()`: rest, look around, sit, nap, wander, zoomies, play, hop, approach, investigate, climb, leave ledge, stretch. The scores come from personality, energy, time of day, how long since it last moved, and what you're doing. Then:
+Otherwise, when a state finishes, `choose()` scores every option from `options()`: rest, look around, sit, nap, wander, zoomies, play, hop, approach, investigate, climb, rope climb, leave ledge, stretch. The scores come from personality, energy, time of day, how long since it last moved, and what you're doing. Then:
 
-- a novelty penalty applies: −0.25 for the last choice, −0.1 for recent ones;
+- walking starts high (about 0.8) and loses 0.09 for each walk in a row, so she walks most of the time and does something else every few walks. Below 25 energy, wandering is not offered and a nap scores 1.2;
+- a novelty penalty applies to everything but walking: −0.25 for the last choice, −0.1 for recent ones;
 - jitter of ±0.04 breaks near-ties;
 - the best option wins.
 
@@ -191,7 +196,7 @@ Positions are in physical screen pixels. Speeds and gravity are given in art pix
 
 | File | Holds |
 |---|---|
-| `dialogue.json` | 457 lines in 58 categories, in Egyptian Arabic; Soso speaks of herself in the feminine. A line is a string, or an object that overrides any `Line` field: `states`, `emotions`, `hours`, `energy`, `affection`, `interactions`, `weight`, `rarity`, `cooldown`, `duration`, `priority`, `interrupt` |
+| `dialogue.json` | 477 lines in 61 categories, in Egyptian Arabic; Soso speaks of herself in the feminine. A line is a string, or an object that overrides any `Line` field: `states`, `emotions`, `hours`, `energy`, `affection`, `interactions`, `weight`, `rarity`, `cooldown`, `duration`, `priority`, `interrupt` |
 | `categories.json` | Per category: bubble `kind` (speech, thought, status), `cooldown`, `chance` of speaking at all, `ambient` (shares the hourly chatter budget), `priority`, `interrupt` |
 | `sequences.json` | 120 routines in 28 groups. A routine is a list of pose names from `POSES` in `companion.py`, or a branch step (`rest_if_tired`, `look_at_cursor`) |
 | `pools.json` | For each situation (27 of them: idle, hover, long_pet, greet, landing shake…), which routine groups may answer and with what weight |

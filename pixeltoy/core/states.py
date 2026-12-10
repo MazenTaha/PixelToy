@@ -40,6 +40,7 @@ RECOVERING = "recovering"
 STRETCHING = "stretching"
 FOCUS = "focus"
 DANCING = "dancing"
+CLIMBING = "climbing"
 
 AIRBORNE = {JUMPING, FALLING}
 HELD = {PICKED_UP, DRAGGED}
@@ -114,4 +115,7 @@ SPECS = {s.name: s for s in [
               entry="focus mode on", exit="focus mode off"),
     StateSpec(DANCING, "dance", 5, max_time=300, activity="dance",
               entry="music is playing", exit="music stops, you type, or tired"),
+    StateSpec(CLIMBING, "look_up", 6, interruptible=False, max_time=90, activity="climb",
+              entry="walked to a corner to climb a rope",
+              exit="slid back down (or picked up off the rope)"),
 ]}

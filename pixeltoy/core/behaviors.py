@@ -10,12 +10,17 @@ import time
 
 from ..physics import collision
 from . import states as S_
-from .states import (BLINKING, CURIOUS, DANCING, DRAGGED, FALLING, FOCUS, FOLLOWING, HAPPY,
+from .states import (BLINKING, CLIMBING, CURIOUS, DANCING, DRAGGED, FALLING, FOCUS, FOLLOWING, HAPPY,
                      IDLE, JUMPING, LANDING, OBSERVING, PETTED, PICKED_UP, PLAYING, RECOVERING,
                      RUNNING, SITTING, SLEEPING, STRETCHING, TURNING, WAKING, WALKING,
                      AIRBORNE, HELD)
 
 ART_HOLD_LIFT = 6          # art px the toy is lifted when picked up
+ROPE_MISS = 0.35           # chance the first rope throw falls short
+CLIMB_PUSH = 60.0          # art px / s she rises during each push of the climb
+SLIDE_ACCEL, SLIDE_MAX = 400.0, 170.0   # sliding back down (art px / s^2, art px / s)
+ROPE_EVERY = 240.0         # seconds between rope climbs
+TIRED = 25.0               # energy below which she stops wandering and naps
 
 
 class Behaviors:
@@ -296,7 +301,13 @@ class Behaviors:
             S = pet.scale
             pet.spawn("dust_s", pet.body.x - pet.facing * 6 * S, pet.body.y - S,
                       vx=-pet.facing * 10 * S, vy=-6 * S, life=0.3)
+        if purpose == "wander" and pet.pers.p.energy < TIRED - 5:
+            self.m.complete("too tired to keep walking")
+            return
         if wall:
+            if purpose == "rope":
+                self.arrive(purpose)                 # the corner is right at the edge
+                return
             if purpose == "leave_ledge" and not pet.on_floor:
                 # the ledge ends at the screen edge: hop off it instead
                 pet.ignore_surface = (pet.body.surface.owner, pet.now + 0.6)
@@ -314,7 +325,9 @@ class Behaviors:
     def arrive(self, purpose):
         pet = self.pet
         d = self.m.data
-        if purpose == "rest_spot":
+        if purpose == "rope":
+            self.chain((CLIMBING, 6, {"side": d.get("side")}), "reached the corner")
+        elif purpose == "rest_spot":
             self.chain((SITTING,6,{"dur":8,"why":"favourite corner"}),"found resting spot")
         elif purpose == "approach":
             pet.facing = 1 if pet.p.cursor[0] > pet.body.x else -1
@@ -846,6 +859,93 @@ class Behaviors:
 
     def update_recovering(self, dt):
         self.stand_still(dt)
+
+    # ---- climbing a rope in a corner
+    def enter_climbing(self, data):
+        pet = self.pet
+        pet.seated = False
+        if data.get("side") is None:
+            data["side"] = -1 if pet.body.x < (pet.bounds[0] + pet.bounds[2]) / 2 else 1
+        pet.facing = data["side"]
+        data.update(phase="aim", t=pet.now, tries=0)
+        pet.decider.cool["rope"] = pet.now + ROPE_EVERY
+        self.play("look_up", force=True)
+
+    def _climb_phase(self, name, anim=None):
+        self.m.data.update(phase=name, t=self.pet.now)
+        if anim:
+            self.play(anim, force=True)
+
+    def update_climbing(self, dt):
+        pet = self.pet
+        d = self.m.data
+        rope, b, S = pet.rope, pet.body, pet.scale
+        age = pet.now - d["t"]
+        ph = d["phase"]
+        if ph in ("aim", "kick", "watch"):
+            if not self._grounded_ok():
+                return
+            pet.move.stop(b, dt, pet.bounds, pet.half_w)
+        if ph == "aim":
+            if age > 0.9:
+                self._climb_phase("kick", "kick")
+        elif ph == "kick":
+            if age > 0.32:                          # the foot is up: let it fly
+                d["tries"] += 1
+                miss = d["tries"] == 1 and pet.rng.random() < ROPE_MISS
+                rope.throw(b.x, b.y - 4 * S, pet.bounds[1], b.y, S,
+                           reach=pet.rng.uniform(0.3, 0.6) if miss else 1.0)
+                pet.dust(2, 0.6)
+                if d["tries"] == 1:
+                    pet.say("rope_throw", cooldown=120)
+                self._climb_phase("watch")
+        elif ph == "watch":
+            if rope.phase == "hooked":
+                pet.mark("exclaim")
+                b.grounded, b.surface, b.vx, b.vy = False, None, 0.0, 0.0
+                self._climb_phase("climb", "climb")
+            elif rope.phase != "flying":           # fell short: try again, a bit embarrassed
+                pet.say("rope_miss", important=True, cooldown=60)
+                pet.mind.feel("shy", .4)
+                if d["tries"] >= 3:
+                    self.m.complete("gave up on the rope")
+                    return
+                self._climb_phase("aim", "look_up")
+        elif ph == "climb":
+            b.x = rope.x
+            if pet.anim.frame.key == "jump_1":     # each push moves her up
+                b.y -= CLIMB_PUSH * S * pet.pers.speed_factor() * dt
+            top = pet.bounds[1] + pet.body_h + 8 * S
+            if b.y <= top:
+                b.y = top
+                pet.hearts(2)
+                pet.mind.feel("proud", .5)
+                pet.say("rope_top", important=True, cooldown=120)
+                self._climb_phase("top", "dangle")
+            elif pet.pers.p.energy < 6:
+                pet.say("tired", important=True, cooldown=60)
+                self._climb_phase("slide", "fall")
+        elif ph == "top":
+            if age > 1.5 and not d.get("looked"):
+                d["looked"] = True                 # enjoy the view the other way too
+                pet.facing *= -1
+            if age > 3.2:
+                d["vy"] = 0.0
+                self._climb_phase("slide", "fall")
+        elif ph == "slide":
+            d["vy"] = min(d.get("vy", 0.0) + SLIDE_ACCEL * S * dt, SLIDE_MAX * S)
+            b.y += d["vy"] * dt
+            if pet.rng.random() < dt * 8:
+                pet.spawn("spark_s", rope.x + pet.rng.uniform(-2, 2) * S, b.y - pet.body_h,
+                          vx=pet.rng.uniform(-12, 12) * S, vy=-10 * S, life=0.3)
+            floor = pet.surfaces[0]
+            if b.y >= floor.y:
+                pet.physics.settle(b, floor)
+                pet.dust(3, 0.8)
+                self.m.force(LANDING, 2, "slid down the rope", soft=True)
+
+    def exit_climbing(self, to):
+        self.pet.rope.drop()                       # unhook it: it falls and is gone
 
     # ---- focus mode
     def enter_focus(self, data):

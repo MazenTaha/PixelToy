@@ -71,6 +71,7 @@ class SettingsWindow:
         self._choice(g, "fullscreen", "During fullscreen apps",
                      [("Hide", "hide"), ("Stay quiet", "quiet"), ("Ignore", "ignore")])
         self._check(g, "walk_on_windows", "Walk on window tops")
+        self._check(g, "rope_climb", "Climb a rope in the corners")
         mons = [("Automatic", -1)] + [
             (f"{m.index + 1}: {m.rect[2] - m.rect[0]}x{m.rect[3] - m.rect[1]}"
              f"{' (main)' if m.primary else ''}", m.index) for m in monitors]

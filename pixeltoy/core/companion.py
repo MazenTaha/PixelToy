@@ -357,7 +357,7 @@ class Companion:
     def score(self, name):
         p = self.pet
         attrs = p.pers.p
-        moving = name in ("wander","zoomies","hop","climb","investigate","approach")
+        moving = name in ("wander","zoomies","hop","climb","rope_climb","investigate","approach")
         v = .32*(self.knob("roaming")-1) if moving else 0
         if name in ("investigate","look_around","approach"):
             v += .18*(self.knob("interest")-1) + (.08 if self.emotion=="curious" else 0)

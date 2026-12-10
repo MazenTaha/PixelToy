@@ -28,6 +28,7 @@ from .platform import startup
 from .platform import win32 as w
 from .ui.menu import SEP, MenuItem, PixelMenu
 from .ui.pet_window import PetWindow
+from .ui.rope_window import RopeWindow
 from .core.games import GAMES
 
 log = logging.getLogger("pixeltoy")
@@ -79,6 +80,7 @@ class App:
         self.window = PetWindow(root, self.sprites, self.on_press, self.on_release,
                                 self.on_right_click)
         self.window.set_topmost(self.settings.always_on_top)
+        self.rope_win = RopeWindow(root)
         self.senses = Senses(self.desktop, now)
         self.senses.listen = self.settings.react_to_music
         self.gestures = GestureRecognizer(self.pet.scale, self.settings.sensitivity,
@@ -151,6 +153,8 @@ class App:
             MenuItem("Activities...", self.open_games, "note", enabled=not asleep and not s.focus_mode),
             MenuItem("End activity", lambda: self.pet.games.finish("cancelled"), enabled=bool(self.pet.games.key)),
             MenuItem("Let's play", lambda: self.command("play"), "spark_s"),
+            MenuItem("Climb the rope", lambda: self.command("rope"), "star",
+                     enabled=not asleep and self.pet.on_floor and st != "climbing"),
             MenuItem("Sit down", lambda: self.command("sit"), "dust_s", enabled=not asleep),
             MenuItem("Go to sleep", lambda: self.command("sleep"), "z_small", enabled=not asleep),
             MenuItem("Wake up", lambda: self.command("wake"), "exclaim", enabled=asleep),
@@ -295,6 +299,7 @@ class App:
         self.hidden = hidden
         self.window.show(not hidden)
         if hidden:
+            self.rope_win.show(False)
             self.pet.games.finish('cancelled')
             self.menu.close()
 
@@ -336,7 +341,7 @@ class App:
 
         # ---- senses
         idle = self.desktop.idle_seconds()
-        exclude = {self.window.hwnd}
+        exclude = {self.window.hwnd, self.rope_win.hwnd}
         self.senses.update(now, dt, idle, pet.box(), exclude)
         if self.settings.walk_on_windows and now - self.t_ledges > 0.2:
             self.t_ledges = now
@@ -360,6 +365,7 @@ class App:
         if pet.scale != self.window.scale:
             self.gestures.set_params(pet.scale, self.settings.sensitivity)
         self.window.render(pet)
+        self.rope_win.render(pet, self.window.hwnd)
         self.senses.listen = (self.settings.react_to_music and pet.machine.state != SLEEPING)
         self.menu.poll(cursor, s.mouse_down or self.desktop.button_down("right"), now)
 
@@ -436,6 +442,7 @@ class App:
                 self.tray.remove()
             self._toggle_debug(False)
             self.timer_res.set(False)
+            self.rope_win.destroy()
             self.window.destroy()
             self.root.destroy()
 

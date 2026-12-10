@@ -4,11 +4,11 @@ Nothing here changes animations directly: everything goes through the state
 machine, so a click while landing is ignored, a click while asleep wakes it
 up first, and so on.
 """
-from ..core.states import (AIRBORNE, CURIOUS, DRAGGED, FOCUS, FOLLOWING, HELD, HAPPY, LANDING,
+from ..core.states import (AIRBORNE, CLIMBING, CURIOUS, DRAGGED, FOCUS, FOLLOWING, HELD, HAPPY, LANDING,
                            PETTED, PICKED_UP, PLAYING, RECOVERING, SITTING, SLEEPING, WAKING,
-                           IDLE)
+                           IDLE, WALKING)
 
-BUSY = AIRBORNE | HELD | {LANDING, RECOVERING, WAKING}
+BUSY = AIRBORNE | HELD | {LANDING, RECOVERING, WAKING, CLIMBING}
 
 
 def handle_gesture(beh, g):
@@ -155,6 +155,11 @@ def command(beh, cmd):
     elif cmd == "sleep":
         if st != SLEEPING:
             m.request(SLEEPING, 3, "menu: go to sleep", queue=True, why="commanded")
+    elif cmd == "rope":
+        if st != SLEEPING and pet.on_floor:
+            tx, side = pet.decider.rope_corner()
+            m.request(WALKING, 3, "menu: climb the rope", queue=True, purpose="rope",
+                      target=tx, side=side)
     elif cmd == "wake":
         if st == SLEEPING:
             beh.wake("menu: wake up", layer=3)
